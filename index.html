@@ -31,7 +31,9 @@ header{max-width:1400px;margin:auto;padding:22px max(3vw,16px) 18px;display:flex
 header h1{font-size:23px;font-weight:600;line-height:1.2;display:flex;align-items:center;gap:10px}
 .reg{isolation:isolate;width:26px;height:26px;flex:none}
 header p{font-size:14px;color:var(--soft)}
-#story{font-size:14px;color:inherit;text-underline-offset:4px;margin-inline-start:auto}
+#story{font-size:14px;color:inherit;text-underline-offset:4px}
+#tryFile{margin-inline-start:auto;display:inline-flex;align-items:center;min-height:44px;background:var(--ink);color:var(--sheet);border-radius:24px;padding:0 20px;font-size:15px;font-weight:500;text-decoration:none}
+#fileRow{scroll-margin:16px}
 #sum{color:var(--ink);font-weight:500}
 
 main{display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:20px;align-items:start;max-width:1400px;margin:auto;padding:0 max(3vw,16px) 48px}
@@ -152,7 +154,7 @@ pre{margin:0;max-height:420px;overflow:auto;background:var(--fill);border-radius
 </style>
 </head>
 <body>
-<header><h1><svg class="reg" viewBox="0 0 26 26" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#1fb8ee"/><circle cx="16" cy="10" r="8" fill="#ec008c" style="mix-blend-mode:multiply"/><circle cx="13" cy="16" r="8" fill="#ffe500" style="mix-blend-mode:multiply"/></svg>לפני שיורד לדפוס</h1><p id="sum"></p><p id="about"></p><a id="story" href="case-study.html">על הפרויקט</a></header>
+<header><h1><svg class="reg" viewBox="0 0 26 26" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#1fb8ee"/><circle cx="16" cy="10" r="8" fill="#ec008c" style="mix-blend-mode:multiply"/><circle cx="13" cy="16" r="8" fill="#ffe500" style="mix-blend-mode:multiply"/></svg>לפני שיורד לדפוס</h1><p id="sum"></p><p id="about"></p><a id="tryFile" href="#file">לנסות בדיקת קובץ</a><a id="story" href="case-study.html">על הפרויקט</a></header>
 <main>
  <section id="inbox" aria-label="פניות">
   <div id="filters" role="group" aria-label="סינון לפי מי מטפל"></div>
@@ -183,7 +185,7 @@ pre{margin:0;max-height:420px;overflow:auto;background:var(--fill);border-radius
 </main>
 <script src="engine.js?v=3849f3580a"></script>
 <script src="pdfcheck.js?v=6e60367c30"></script>
-<script src="triage.js?v=c464b103ea"></script>
+<script src="triage.js?v=d49887620b"></script>
 <script src="recordings.js?v=21df497e16"></script>
 <script>
 {
@@ -248,7 +250,7 @@ const client=x=>{
   const form=r.edit&&x.edit!==null,act=form?`<label>${r.edit.label} <input id="amount" type="number" inputmode="numeric" min="1" max="10000000" value="${esc(x.edit)}"></label>${b('save','לשלוח')}${b('cancel','ביטול','alt')}<span id="wrong" role="alert"></span>`:
    r.edit?b('edit',r.state==='you'?'לכתוב את הכמות הנכונה':'לשנות כמות',r.state==='you'?'go':'alt'):r.file?x.checking?'<span role="status">בודקים את הקובץ…</span>':b('file',r.state==='us'?'להחליף קובץ':'לבחור קובץ PDF',r.state==='us'?'alt':'go')+(ORDERED[x.id]&&r.state!=='us'?b('sample',x.tries?'קובץ לדוגמה מתוקן':'קובץ לדוגמה','alt'):'')+(x.fileError?`<span id="wrong" role="alert">${esc(x.fileError)}</span>`:''):'';
   const want=r.label==='הקובץ'&&ORDERED[x.id]?`<span>בהזמנה: ${esc(ORDERED[x.id].text)}</span>`:'';
-  return `<li class="${r.state}"><i></i><div><span>${esc(r.label)}</span><strong>${esc(r.value)}</strong>${want}${found(r)}${r.note?`<span>${esc(r.note)}</span>`:''}${act?`<div class="act">${act}</div>`:''}</div></li>`}).join('')+
+  return `<li class="${r.state}"${r.label==='הקובץ'?' id="fileRow"':''}><i></i><div><span>${esc(r.label)}</span><strong>${esc(r.value)}</strong>${want}${found(r)}${r.note?`<span>${esc(r.note)}</span>`:''}${act?`<div class="act">${act}</div>`:''}</div></li>`}).join('')+
   `</ul><div class="end">${c.approve?`לסיכום: ${esc(c.summary)}.${b('approve','לאשר את ההזמנה')}`:'הקובץ נבדק רק בדפדפן הזה, ולא עולה לשום מקום.'}</div>`;
 };
 const acted=(x,text)=>{
@@ -362,6 +364,17 @@ $('list').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;cur=+b.d
 $('filters').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;flt=b.dataset.o;
  if(flt&&!items[cur].owners.includes(flt)){cur=items.findIndex(x=>x.owners.includes(flt));open()}
  draw();$('filters').querySelector('[aria-pressed=true]').focus()};
+// Straight to the file check: the same recorded conversation, already past the customer's first answer.
+const tryFile=()=>{
+ const i=items.findIndex(x=>x.id==='mixed'),x=items[i];if(!x)return;
+ if(!x.o.customer||x.typing||x.closed||x.answers.file===0){
+  fresh(x);const text=x.draft,m=x.replies[0];
+  x.log.push({time:later(x.log[0].time,3),text},said(m,text));x.used=1;work(x);
+ }
+ cur=i;flt='';x.view='page';x.edit=null;document.body.classList.add('open');draw();open();
+ $('fileRow').scrollIntoView({block:phone.matches?'start':'center'});$('fileRow').querySelector('[data-p=file]')?.focus({preventScroll:true});
+};
+$('tryFile').onclick=e=>{e.preventDefault();tryFile()};
 $('back').onclick=()=>{document.body.classList.remove('open');scrollTo(0,0);$('list').querySelector('[aria-current=true]')?.focus()};
 $('move').onchange=e=>{const x=items[cur],to=e.target.value;if(!to)return;
  x.moved=to==='back'?null:[to];const draft=x.draft;work(x);x.draft=draft;
@@ -399,6 +412,7 @@ if(location.hostname==='127.0.0.1')fetch('/api/info').then(r=>r.json()).then(inf
  };
 }).catch(()=>{});
 draw();open();
+if(location.hash==='#file')document.fonts.ready.then(tryFile);
 }
 </script>
 </body>

@@ -264,7 +264,7 @@ function order({name='',messages,answers={},choices={},page={},waiting=false,clo
   if(checks.some(c=>c.id==='file'))list.push(answers.file===0?{label:'הקובץ',state:'ok',value:'נבדק ומוכן להדפסה',note:page.file}:
    page.file&&answers.file===undefined&&faults.length?{label:'הקובץ',state:'you',value:page.file,note:'אפשר לצרף קובץ מתוקן, או לחכות לתשובה של הגרפיקה',report,file:open}:
    page.file&&answers.file===undefined?{label:'הקובץ',state:'us',value:page.file,note:'הגיע, הגרפיקה בודקת',report,file:open}:
-   {label:'הקובץ',state:'you',value:answers.file===1?'צריך קובץ אחר':'מחכים לקובץ המתוקן',note:answers.file===1?'הגרפיקה בדקה, ואי אפשר להדפיס את הקובץ הקודם':'אם כבר שלחת אותו, אין צורך לצרף שוב',...(answers.file===1?{report}:{}),file:open});
+   {label:'הקובץ',state:'you',value:answers.file===1?'צריך קובץ אחר':'מחכים לקובץ המתוקן',note:answers.file===1?'הגרפיקה בדקה, ואי אפשר להדפיס את הקובץ הקודם':'הוא נבדק מיד כשמצרפים אותו',...(answers.file===1?{report}:{}),file:open});
   const ours=checks.filter(c=>c.id!=='file'),done=ours.every(c=>c.options[answers[c.id]]?.ok),no=refused&&answers.file!==1;
   if(ours.length)list.push({label:'הבדיקה של בית הדפוס',state:done?'ok':'us',value:no?refused.value:done?'אפשר לבצע':'עוד בודקים'});
   const mine=list.filter(r=>r.state==='you').length;
