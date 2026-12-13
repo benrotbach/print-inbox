@@ -50,6 +50,9 @@ main{display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:20
 #back{display:none}
 .meta{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;font-size:15px}
 .meta h2{font-size:16px;font-weight:600}
+#moveL{margin-inline-start:auto;display:flex;align-items:center;gap:8px}
+select{font:inherit;font-size:16px;color:var(--key);background:rgb(255 255 255/.45);border:0;border-radius:22px;min-height:44px;padding:0 14px}
+select option{background:#fff;color:#0e1417}
 #msg{font-size:clamp(24px,2.9vw,38px);font-weight:500;line-height:1.42;letter-spacing:-.01em;margin-top:14px;text-wrap:balance}
 
 .cols,#reply{padding:26px clamp(8px,2.4vw,32px) 0}
@@ -111,7 +114,7 @@ pre{margin:0;overflow-x:auto;background:var(--fill);border-radius:14px;padding:1
  <section id="wrap" aria-label="הפנייה הפתוחה">
   <button id="back" type="button">חזרה לכל הפניות</button>
   <article id="sheet">
-   <div id="hero"><div class="meta"><h2 id="who"></h2><span id="kind"></span><span id="owner"></span></div>
+   <div id="hero"><div class="meta"><h2 id="who"></h2><span id="kind"></span><span id="owner"></span><label id="moveL">להעביר אל <select id="move"></select></label></div>
    <p id="msg"></p></div>
    <div class="cols">
     <section><h3>מה כתוב בהודעה</h3><div id="facts"></div></section>
@@ -142,6 +145,7 @@ const make=(m,model)=>{const c=triage({text:m.text,raw:m.runs[0],receivedAt:m.re
 const items=R.items.map(m=>make(m,R.model));
 items.sort((a,b)=>b.c.urgent-a.c.urgent);
 let cur=Math.max(0,items.findIndex(x=>x.id==='reduce')),act=0,flt='';
+const TEAMS=['מכירות','שירות','הפקה','גרפיקה'];
 const phone=matchMedia('(max-width:760px)');
 $('about').textContent=R.recordedAt?`הודעות לדוגמה, עם תשובות אמיתיות של ${R.model} שהוקלטו מראש`:'עדיין אין הקלטות של המודל';
 
@@ -167,7 +171,9 @@ const message=x=>{
 const open=()=>{
  const x=items[cur];$('sheet').hidden=!x;if(!x)return;
  const c=x.c,d=c.draft!==null,to=c.owners.join(' ו'),manual=c.owners[0]==='בדיקה ידנית';
- $('who').textContent=x.name+', '+x.time;$('kind').textContent=c.kind;$('owner').textContent=manual?'עובר לבדיקה ידנית':'מטפלים: '+c.owners.join(', ');
+ $('who').textContent=x.name+', '+x.time;$('kind').textContent=c.kind;$('owner').textContent=manual?'עובר לבדיקה ידנית':'מטפלים: '+c.owners.join(', ')+(x.from?' (הועבר ידנית)':'');
+ $('moveL').hidden=!!x.done;
+ $('move').innerHTML='<option value="">מחלקה אחרת</option>'+(x.from?'<option value="back">חזרה לניתוב המקורי</option>':'')+TEAMS.filter(t=>!(c.owners.length===1&&c.owners[0]===t)).map(t=>`<option>${t}</option>`).join('');
  message(x);
  $('miss').innerHTML=c.missing.map(q=>`<li>${esc(q)}</li>`).join('');
  $('replyT').textContent=d?'טיוטת תשובה':'בלי טיוטה';
@@ -188,6 +194,10 @@ $('filters').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;flt=b
  if(flt&&!items[cur].c.owners.includes(flt)){cur=items.findIndex(x=>x.c.owners.includes(flt));act=0;open()}
  draw();$('filters').querySelector('[aria-pressed=true]').focus()};
 $('back').onclick=()=>{document.body.classList.remove('open');scrollTo(0,0);$('list').querySelector('[aria-current=true]')?.focus()};
+$('move').onchange=e=>{const x=items[cur],to=e.target.value;if(!to)return;
+ if(to==='back'){x.c.owners=x.from;x.from=null}else{x.from??=x.c.owners;x.c.owners=[to]}
+ if(flt&&!x.c.owners.includes(flt))flt='';
+ draw();open();$('move').focus()};
 $('draft').oninput=e=>{items[cur].draft=e.target.value};
 $('go').onclick=()=>{items[cur].done=true;draw();open();$('undo').focus()};
 $('undo').onclick=()=>{items[cur].done=false;draw();open();$('go').focus()};
