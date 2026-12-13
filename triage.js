@@ -136,7 +136,8 @@ function changeCard(f,v,q,op,calc){
   draft:`היי, קיבלנו את הבקשה ${and(got)}. ${ask.length?ask.join(' ')+' ':''}נבדוק ${and(check)}, ונחזור עם תשובה לפני שמשנים משהו.`};
 }
 // One open order: every message so far, what is closed, what is still open, and the single next step.
-// state: {name, messages:[{text,raw,receivedAt,question}], answers:{check:option}, choices:{field:option}, waiting, closed}
+// state: {name, messages:[{text,raw,receivedAt,question}], answers:{check:option}, choices:{field:option}, page, waiting, closed}
+// page is what the customer did on the order page: {quantity:{value,kind}, file:name, since:index of the first message after the last change there}
 const teamWaits={'הפקה':'ההפקה צריכה לענות','גרפיקה':'הגרפיקה צריכה לענות','מכירות':'המכירות צריכות לענות','שירות':'השירות צריך לענות'};
 const outside=['price_question','availability_question','new_order'];
 const amount=(op,q)=>op==='reduction'?`להפחית ${num.format(q)}`:op==='additional'?`להוסיף ${num.format(q)}`:op==='total'?`${num.format(q)} בסך הכול`:num.format(q);
@@ -159,10 +160,13 @@ function collisions(f,conflicts){
  return out;
 }
 
-function order({name='',messages,answers={},choices={},waiting=false,closed=false,timeZone='Asia/Jerusalem'}){
+function order({name='',messages,answers={},choices={},page={},waiting=false,closed=false,timeZone='Asia/Jerusalem'}){
  const merged=globalThis.PrintEngine.mergeThread(messages),f={...merged.fields};
- const clash=collisions(f,merged.conflicts),undecided=clash.filter(c=>choices[c.id]===undefined);
+ const clash=collisions(f,merged.conflicts).filter(c=>!(c.id==='quantity'&&page.quantity)),undecided=clash.filter(c=>choices[c.id]===undefined);
  for(const c of clash)if(choices[c.id]!==undefined)for(const [k,value] of Object.entries(c.options[choices[c.id]].set))f[k]={...f[k],value,updated:false};
+ // A number typed into a field needs no reading, so it wins over anything said in the chat.
+ if(page.quantity&&f.requestedQuantity){f.requestedQuantity={...f.requestedQuantity,value:page.quantity.value,updated:false};f.quantityKind={...f.quantityKind,value:page.quantity.kind}}
+ if(f.confirmsSummary&&f.confirmsSummary.message<(page.since??0))f.confirmsSummary=null;
  const v=k=>f[k]?.value??null,kind=kindOf(f),hi=name?`היי ${name}, `:'היי, ';
  const source=(...keys)=>{
   const e=keys.map(k=>f[k]).find(Boolean);
@@ -193,8 +197,8 @@ function order({name='',messages,answers={},choices={},waiting=false,closed=fals
    {label:'עדיין בעבודה',ok:true,value:'עדיין בעבודה',text:`${the} עדיין בעבודה. נעדכן כשהיא תהיה מוכנה.`}]);
  }else{
   const q=v('requestedQuantity'),op=v('quantityKind'),prev=v('previousQuantity'),calc=[];
-  const after=prev!==null&&q!==null?(op==='additional'?prev+q:op==='reduction'&&prev>q?prev-q:null):null;
-  if(after!==null)calc.push({label:'אחרי השינוי',value:num.format(after)});
+  const after=prev!==null&&q!==null?(op==='additional'?prev+q:op==='reduction'&&prev>q?prev-q:op==='total'?q:null):null;
+  if(after!==null&&op!=='total')calc.push({label:'אחרי השינוי',value:num.format(after)});
   card=changeCard(f,v,q,op,calc);ask=card.ask;
   const has=k=>card.kinds.includes(k);
   if(has('שינוי כמות')){
@@ -202,7 +206,7 @@ function order({name='',messages,answers={},choices={},waiting=false,closed=fals
    const both=f.quantityKind&&f.requestedQuantity&&f.quantityKind.message===f.requestedQuantity.message&&locate(f.quantityKind.evidence,f.requestedQuantity.evidence);
    rows.push({id:'quantity',label:'הכמות',ok:known,
     value:!known?'':after!==null?`${num.format(after)} ${v('product')??'יחידות'} במקום ${num.format(prev)}`:amount(op,q)+(v('product')?` (${v('product')})`:''),
-    note:known&&after!==null?amount(op,q)+was:was.slice(2),...(both?source('quantityKind'):source('requestedQuantity','quantityKind'))});
+    note:page.quantity?'עודכן בדף ההזמנה':known&&after!==null?amount(op,q)+was:was.slice(2),...(page.quantity?{}:both?source('quantityKind'):source('requestedQuantity','quantityKind'))});
   }
   if(has('שינוי קובץ'))rows.push({id:'fix',label:'התיקון בקובץ',ok:true,value:[f.revisionPage&&`עמוד ${v('revisionPage')}`,v('revisionDetail')].filter(Boolean).join(': ')||'להחליף את הקובץ',...source('revisionDetail','revisionPage','fileChange')});
   if(has('תוספת להזמנה'))rows.push({id:'extra',label:'מוצר נוסף',ok:!!f.additionalProductQuantity&&!!f.additionalProduct,value:`${f.additionalProductQuantity?num.format(v('additionalProductQuantity'))+' ':''}${v('additionalProduct')??''}`,note:f.additionalProductQuantity?'':'חסרה הכמות',...source('additionalProductQuantity','additionalProduct')});
@@ -227,7 +231,7 @@ function order({name='',messages,answers={},choices={},waiting=false,closed=fals
   Object.assign(row,{ok:false,clash:true,value:'בשיחה יש שתי תשובות שונות',note:'',at:c.at,range:locate(messages[c.at].text,c.evidence)});
  }
  for(const r of rows)if(!r.ok&&!r.clash){r.fromCustomer=true;r.value||=waiting?'שאלנו, מחכים לתשובה':'חסר, צריך לשאול'}
- for(const c of checks){const a=c.options[answers[c.id]];rows.push({id:c.id,label:c.label,ok:!!a?.ok,value:a?.value??teamWaits[c.team]})}
+ for(const c of checks){const a=c.options[answers[c.id]];rows.push({id:c.id,label:c.label,ok:!!a?.ok,value:a?.value??(c.id==='file'&&page.file?`${page.file} הגיע. `:'')+teamWaits[c.team],...(a?.ok&&c.id==='file'&&page.file?{note:page.file}:{})})}
  const before=rows.every(r=>r.ok),change=kind==='change',yes=before&&(!!f.confirmsSummary||answers.confirm===0);
  if(change)rows.push({id:'confirm',label:'אישור של הלקוח',ok:yes,value:yes?'הסיכום אושר':before&&waiting?'שלחנו סיכום, מחכים לתשובה':'עוד לא ביקשנו',...(yes?source('confirmsSummary'):{})});
 
@@ -244,7 +248,28 @@ function order({name='',messages,answers={},choices={},waiting=false,closed=fals
  else if(!yes)next=waiting?{type:'wait',text:'מחכים לאישור של הלקוח.'}:{type:'draft',what:'confirm',text:`${hi}בדקנו, ואפשר לשנות. לסיכום, ב${the}: ${and(card.got.map(g=>g==='לעדכן את הקובץ'?'להדפיס לפי הקובץ החדש':g.replace(/ להזמנה$/,'')))}. זה נכון?`};
  else next={type:'finish',label:finish,text:'כל הפרטים סגורים. אדם מבית הדפוס מאשר את הצעד הזה, אף פעם לא המערכת.'};
  const left=rows.filter(r=>!r.ok).length;
- return {mode:change?'order':'status',kind:card.kind,owners:card.owners,urgent:false,number,rows,left,ignored,fields:f,next,
+
+ // The same order as the customer sees it: what waits for them, what the shop is checking, and one approval.
+ let customer=null;
+ if(change&&number){
+  const list=[],amountRow=rows.find(r=>r.id==='quantity'),open=!closed&&!(refused&&answers.file!==1);
+  if(amountRow){
+   const prev=v('previousQuantity'),op=v('quantityKind'),q=v('requestedQuantity'),total=prev!==null||!['additional','reduction'].includes(op);
+   const total0=prev!==null&&q!==null?(op==='additional'?prev+q:op==='reduction'?prev-q:q):q;
+   list.push({label:'הכמות',state:amountRow.ok?'ok':'you',value:amountRow.ok?amountRow.value:amountRow.clash?'כתבת שתי כמויות שונות':'צריך מספר מדויק',
+    edit:open?{kind:total?'total':op,label:total?'כמות חדשה':op==='additional'?'כמה להוסיף':'כמה להפחית',current:amountRow.ok?(total?total0:q):null}:null});
+  }
+  for(const r of rows.filter(r=>['fix','extra','delivery','what'].includes(r.id)))list.push({label:r.id==='fix'?'התיקון שביקשת':r.label,state:r.ok?'ok':'you',value:r.ok?r.value:'חסרים פרטים, אפשר לכתוב לנו בשיחה'});
+  if(checks.some(c=>c.id==='file'))list.push(answers.file===0?{label:'הקובץ',state:'ok',value:'נבדק ומוכן להדפסה',note:page.file}:
+   page.file&&answers.file===undefined?{label:'הקובץ',state:'us',value:page.file,note:'הגיע, הגרפיקה בודקת'}:
+   {label:'הקובץ',state:'you',value:answers.file===1?'צריך קובץ אחר':'מחכים לקובץ המתוקן',note:answers.file===1?'הגרפיקה בדקה, ואי אפשר להדפיס את הקובץ הקודם':'אם כבר שלחת אותו, אין צורך לצרף שוב',file:open});
+  const ours=checks.filter(c=>c.id!=='file'),done=ours.every(c=>c.options[answers[c.id]]?.ok),no=refused&&answers.file!==1;
+  if(ours.length)list.push({label:'הבדיקה של בית הדפוס',state:done?'ok':'us',value:no?refused.value:done?'אפשר לבצע':'עוד בודקים'});
+  const mine=list.filter(r=>r.state==='you').length;
+  customer={rows:list,approve:before&&!yes&&!closed,summary:before?and(card.got):'',
+   title:closed?next.text.slice(0,-1):yes?'אישרת. בית הדפוס ממשיך מכאן':before?'הכול מוכן, נשאר לאשר':no?'בית הדפוס יחזור אליך':mine===1?'דבר אחד מחכה לך':mine===2?'שני דברים מחכים לך':mine?`${mine} דברים מחכים לך`:'בית הדפוס בודק, אין צורך לעשות כלום'};
+ }
+ return {customer,mode:change?'order':'status',kind:card.kind,owners:card.owners,urgent:false,number,rows,left,ignored,fields:f,next,
   title:closed?next.text.slice(0,-1):!left?(change?'הכול סגור':'אפשר לענות'):left===1?'נשאר דבר אחד לסגור':left===2?'נשארו שני דברים לסגור':`נשארו ${left} דברים לסגור`};
 }
 globalThis.PrintTriage=Object.freeze({triage,order,locate});

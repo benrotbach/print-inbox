@@ -96,7 +96,7 @@ test('פריט נפרד עובר למכירות בלי לעדכן את כמות 
 test('השרת מגיש רק את נכסי מקרה הבוחן המורשים ובסוג התוכן הנכון',async()=>{
  const app=await startServer({provider:async()=>{throw Error('Unexpected model call');}});
  try{
-  for(const [path,type] of [['case-study.html','text/html; charset=utf-8'],['fonts/rubik-hebrew.woff2','font/woff2'],['fonts/rubik-latin.woff2','font/woff2'],...['desktop','mixed','mobile-list','mobile-order'].map(name=>[`screenshots/${name}.png`,'image/png'])]){
+  for(const [path,type] of [['case-study.html','text/html; charset=utf-8'],['fonts/rubik-hebrew.woff2','font/woff2'],['fonts/rubik-latin.woff2','font/woff2'],...['desktop','mixed','customer','mobile-list','mobile-order'].map(name=>[`screenshots/${name}.png`,'image/png'])]){
    const res=await fetch(`${app.url}/${path}`);
    assert.equal(res.status,200,path);assert.equal(res.headers.get('content-type'),type,path);
    const body=Buffer.from(await res.arrayBuffer());assert.ok(body.length>0,path);
@@ -168,4 +168,21 @@ test('פרטים של שינוי בלי סוג פנייה: עדיין שינוי
  assert.deepEqual(triage({text,raw}).owners,['גרפיקה']);assert.equal(order({messages:[{text,raw}]}).mode,'order');
  assert.equal(order({messages:[{text,raw:{product:raw.product}}]}).mode,'manual');
  assert.ok(order({messages:[{text,raw:{...raw,requestKind:e('complaint','יש טעות')}}]}).urgent);
+});
+test('דף הלקוח: קובץ, כמות ואישור מעדכנים את אותה הזמנה',()=>{
+ const messages=[{text:'תקנו את עמוד 3, ותוסיפו עוד 50 עותקים',raw:{requestKind:e('change','תקנו'),revisionPage:e(3,'עמוד 3'),requestedQuantity:e(50,'50'),quantityKind:e('additional','תוסיפו עוד 50')}}];
+ assert.equal(order({messages}).customer,null,'בלי מספר הזמנה אין דף');
+ messages.push({text:'הזמנה 4790. ותוסיפו עוד 20 עותקים',raw:{orderNumber:e('4790','הזמנה 4790'),requestedQuantity:e(20,'20'),quantityKind:e('additional','תוסיפו עוד 20')}});
+ let o=order({messages});assert.equal(o.customer.title,'שני דברים מחכים לך');assert.equal(o.customer.approve,false);
+ const page={quantity:{value:70,kind:'additional'},file:'file.pdf',since:2};
+ o=order({messages,page});assert.equal(o.next.id,'press');assert.equal(row(o,'quantity').value,'להוסיף 70');assert.match(row(o,'file').value,/file\.pdf/);assert.match(o.customer.title,/בית הדפוס בודק/);
+ o=order({messages,page,answers:{press:0,file:1}});assert.equal(o.customer.rows.find(r=>r.file).value,'צריך קובץ אחר');
+ const answers={press:0,file:0};o=order({messages,page,answers});assert.ok(o.customer.approve);assert.match(o.customer.summary,/70/);assert.notEqual(o.next.type,'finish');
+ o=order({messages,page,answers:{...answers,confirm:0}});assert.equal(o.next.type,'finish');assert.equal(o.customer.approve,false);
+});
+test('דף הלקוח: כמות חדשה מבטלת אישור שניתן קודם בשיחה',()=>{
+ const messages=[first,{text:'הזמנה 4821',raw:{orderNumber:e('4821','הזמנה 4821')}},{question:'לסיכום, 200 כוסות. זה נכון?',text:'כן',raw:{confirmsSummary:e(true,'כן')}}],answers={press:0};
+ assert.equal(order({messages,answers}).next.type,'finish');
+ const o=order({messages,answers,page:{quantity:{value:180,kind:'total'},since:3}});
+ assert.equal(row(o,'quantity').value,'180 כוסות במקום 230');assert.equal(row(o,'confirm').ok,false);assert.equal(o.next.what,'confirm');
 });

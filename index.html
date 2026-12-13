@@ -17,7 +17,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#edf0f2,#0b0f12);--ink:light-dark(#0e1417,#edf2f4);--sheet:light-dark(#fff,#151b1f);
 --soft:light-dark(#57636b,#a2afb7);--line:light-dark(#e1e6e9,#2b353b);--fill:light-dark(#f3f5f6,#1e262b);
---cyan:#1fb8ee;--mag:light-dark(#c9006b,#ff6fb5);--yel:#ffe500;--key:#0e1417}
+--edge:light-dark(#87939b,#6b7981);--cyan:#1fb8ee;--mag:light-dark(#c9006b,#ff6fb5);--yel:#ffe500;--key:#0e1417}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,Arial,sans-serif;overflow-x:clip}
@@ -66,7 +66,29 @@ select option{background:#fff;color:#0e1417}
 #title:focus{outline:0}
 
 #body{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"talk order" "reply order";grid-template-rows:auto 1fr;gap:26px 34px;padding:24px clamp(8px,2vw,28px)}
-#talk{grid-area:talk}#order{grid-area:order}#reply{grid-area:reply}
+#talk{grid-area:talk}
+#views{display:flex;gap:4px;background:var(--fill);border-radius:24px;padding:4px;margin-bottom:14px}
+#views button{flex:1;border:0;background:none;border-radius:20px;padding:0 10px;min-height:44px}
+#views button[aria-pressed=true]{background:var(--ink);color:var(--sheet);font-weight:500}
+#page{border:1.5px solid var(--line);border-radius:24px;padding:8px}
+#page .top2{background:var(--cyan);color:var(--key);border-radius:17px;padding:16px 18px 18px}
+#page .top2 p{font-size:14px;font-weight:500}
+#page h4{font-size:25px;font-weight:500;line-height:1.25;margin:4px 0 0;text-wrap:balance}
+#page h4:focus{outline:0}
+#page ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+#page li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 12px;background:var(--fill);border-radius:14px;padding:11px 14px}
+#page i{width:18px;height:18px;border-radius:50%;margin-top:3px;border:2.5px solid var(--edge)}
+#page .you i{border-color:var(--mag)}
+#page li span{display:block;font-size:15px;color:var(--soft)}
+#page li strong{display:block;font-weight:500;overflow-wrap:anywhere}
+#page .act{margin-top:9px;gap:8px}
+#page li .alt{background:light-dark(#dfe4e7,#2d383f)}
+#page li .go,#page li .alt{padding:9px 18px}
+#page label{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#page input{font:inherit;font-size:17px;color:inherit;width:104px;min-height:44px;border:1.5px solid var(--edge);border-radius:14px;background:var(--sheet);padding:0 14px}
+#wrong{color:var(--mag);font-size:15px;flex-basis:100%}
+#page .end{padding:14px 10px 8px;font-size:15px;color:var(--soft)}
+#page .end .go{width:100%;min-height:52px;font-size:17px;margin-top:10px}#order{grid-area:order}#reply{grid-area:reply}
 h3{font-size:18px;font-weight:600;line-height:1.3;margin-bottom:12px}
 #msgs,#rows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 #msgs li{max-width:90%;width:fit-content;padding:10px 16px 11px;border-radius:18px;white-space:pre-line;overflow-wrap:anywhere}
@@ -75,19 +97,20 @@ h3{font-size:18px;font-weight:600;line-height:1.3;margin-bottom:12px}
 #msgs .in small{color:inherit}
 #msgs .in p{font-size:19px;font-weight:500;line-height:1.45}
 #msgs .out{background:var(--fill);justify-self:end;border-end-end-radius:5px}
+#msgs .event{justify-self:center;max-width:100%;background:none;color:var(--soft);font-size:15px;padding:2px 8px;text-align:center}
 #msgs .typing{color:var(--soft);padding-block:4px}
 mark{background:var(--yel);color:var(--key);border-radius:6px;padding:1px 3px;margin-inline:-1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 #rows{gap:6px}
 #rows button,#rows .row{display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 12px;width:100%;text-align:start;border:0;border-radius:14px;background:var(--fill);padding:11px 14px;align-items:start}
 #rows button[aria-pressed=true]{background:var(--yel);color:var(--key)}
 #rows i{width:18px;height:18px;border-radius:50%;margin-top:3px;display:block;border:2.5px solid var(--mag)}
-#rows .ok i{border:0;background:light-dark(#0e1417,#1a7fa5) url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" fill="none" stroke="%23fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9.4l2.7 2.6L13 6.4"/></svg>')}
+#rows .ok i,#page .ok i{border:0;background:light-dark(#0e1417,#1a7fa5) url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" fill="none" stroke="%23fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9.4l2.7 2.6L13 6.4"/></svg>')}
 #rows span{font-size:15px;color:var(--soft);display:block}
 #rows strong{font-weight:500;display:block;overflow-wrap:anywhere}
 #rows button[aria-pressed=true] span{color:inherit}
 small,#hint{font-size:14px;color:var(--soft)}
 #hint{margin-top:10px}
-textarea{display:block;width:100%;min-height:104px;padding:13px 16px;border:1.5px solid light-dark(#87939b,#6b7981);background:var(--sheet);border-radius:14px;resize:vertical;line-height:1.55;font-size:16px}
+textarea{display:block;width:100%;min-height:104px;padding:13px 16px;border:1.5px solid var(--edge);background:var(--sheet);border-radius:14px;resize:vertical;line-height:1.55;font-size:16px}
 textarea:hover{border-color:var(--ink)}
 textarea:focus{border-color:var(--ink);outline:3px solid var(--cyan);outline-offset:0}
 .act{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin-top:14px}
@@ -138,7 +161,7 @@ pre{margin:0;max-height:420px;overflow:auto;background:var(--fill);border-radius
    <h2 id="title" aria-live="polite" tabindex="-1"></h2></div>
    <div id="body">
     <section id="order"><h3 id="rowsT"></h3><ul id="rows"></ul><p id="hint">לחיצה על פרט שהגיע מהלקוח מסמנת איפה הוא נכתב.</p></section>
-    <section id="talk"><h3 id="talkT"></h3><ul id="msgs"></ul></section>
+    <section id="talk"><div id="views" role="group" aria-label="מה להציג"><button type="button" data-v="chat">השיחה</button><button type="button" data-v="page">מה הלקוח רואה</button></div><h3 id="talkT"></h3><ul id="msgs"></ul><div id="page"></div></section>
     <section id="reply">
      <h3 id="replyT"></h3>
      <p id="say"></p>
@@ -154,7 +177,7 @@ pre{margin:0;max-height:420px;overflow:auto;background:var(--fill);border-radius
  </section>
 </main>
 <script src="engine.js?v=3849f3580a"></script>
-<script src="triage.js?v=c19e0c4c58"></script>
+<script src="triage.js?v=13befe82ba"></script>
 <script src="recordings.js?v=21df497e16"></script>
 <script>
 {
@@ -168,9 +191,9 @@ const later=(t,m)=>{const [h,n]=t.split(':').map(Number),s=h*60+n+m;return `${St
 const said=(m,question)=>({in:true,time:m.time,text:m.text,raw:m.runs[0],runs:m.runs,receivedAt:m.receivedAt??null,question});
 
 // x.log is the whole chat. Everything on screen is worked out again from it after each step.
-const fresh=x=>{clearTimeout(x.timer);Object.assign(x,{log:[said(x.first)],used:0,answers:{},choices:{},waiting:false,closed:false,typing:false,draft:null,moved:null,sel:null,summed:false});work(x)};
+const fresh=x=>{clearTimeout(x.timer);Object.assign(x,{log:[said(x.first)],used:0,answers:{},choices:{},waiting:false,closed:false,typing:false,draft:null,moved:null,sel:null,summed:false,page:{},view:'chat',edit:null,files:0});work(x)};
 const work=x=>{
- x.o=order({name:x.name,messages:x.log.filter(m=>m.in),answers:x.answers,choices:x.choices,waiting:x.waiting,closed:x.closed});
+ x.o=order({name:x.name,messages:x.log.filter(m=>m.in),answers:x.answers,choices:x.choices,page:x.page,waiting:x.waiting,closed:x.closed});
  x.owners=x.moved??x.o.owners;x.draft=x.o.next.type==='draft'?x.o.next.text:null;
  if(!x.o.rows.some(r=>r.id===x.sel&&r.range))x.sel=x.o.rows.find(r=>r.range)?.id??null;
 };
@@ -191,7 +214,7 @@ const draw=()=>{
   if(flt&&!x.owners.includes(flt))return '';
   const is=x.o.mode==='sales',h=is===sales?'':`<li><h2>${is?'פניות חדשות, עוברות למכירות':'פניות על הזמנות'}</h2></li>`;sales=is;
   const m=x.log.at(-1);
-  return h+`<li><button type="button" data-i="${i}" class="${x.closed?'done':''}" aria-current="${i===cur}"><span class="top"><b>${esc(x.name)}</b><span>${esc(m.time)}</span></span><span class="say">${m.in?'':'אנחנו: '}${esc(m.text)}</span><span class="kind">${x.o.urgent&&!x.closed?'<span class="hot">דחוף</span>':''}${esc(status(x))}</span></button></li>`}).join('');
+  return h+`<li><button type="button" data-i="${i}" class="${x.closed?'done':''}" aria-current="${i===cur}"><span class="top"><b>${esc(x.name)}</b><span>${esc(m.time)}</span></span><span class="say">${m.in||m.event?'':'אנחנו: '}${esc(m.text)}</span><span class="kind">${x.o.urgent&&!x.closed?'<span class="hot">דחוף</span>':''}${esc(status(x))}</span></button></li>`}).join('');
 };
 const quoted=(text,r)=>r?esc(text.slice(0,r[0]))+'<mark>'+esc(text.slice(...r))+'</mark>'+esc(text.slice(r[1])):esc(text);
 const detail=(x,isNew)=>{
@@ -200,8 +223,34 @@ const detail=(x,isNew)=>{
   const inner=`<i></i><div><span>${esc(r.label)}</span><strong>${esc(r.value)}</strong>${r.note?`<span>${esc(r.note)}</span>`:''}</div>`;
   return `<li>${r.range?`<button type="button" class="${r.ok?'ok':''}" data-r="${esc(r.id)}" aria-pressed="${r===pick}">${inner}</button>`:`<div class="row${r.ok?' ok':''}">${inner}</div>`}</li>`}).join('');
  $('hint').hidden=!x.o.rows.some(r=>r.range);
- $('msgs').innerHTML=x.log.map((m,i)=>{if(m.in)n++;
+ $('msgs').innerHTML=x.log.map((m,i)=>{if(m.in)n++;if(m.event)return `<li class="event">${esc(m.text)}</li>`;
   return `<li class="${m.in?'in':'out'}${isNew&&i===x.log.length-1?' new':''}"><small>${m.in?esc(x.name):'בית הדפוס'}, ${esc(m.time)}</small><p>${m.in?quoted(m.text,pick?.at===n?pick.range:null):esc(m.text)}</p></li>`}).join('')+(x.typing?'<li class="typing">תשובה בדרך…</li>':'');
+};
+// The customer's own page. It is drawn from the same order, so both sides always agree.
+const client=x=>{
+ const c=x.o.customer,show=!!c&&x.view==='page';
+ $('views').hidden=!c||x.typing;$('page').hidden=!show||x.typing;$('msgs').hidden=$('talkT').hidden=show&&!x.typing;
+ for(const b of $('views').children)b.setAttribute('aria-pressed',(b.dataset.v==='page')===show);
+ if(!show)return;
+ for(const r of $('rows').querySelectorAll('[aria-pressed=true]'))r.setAttribute('aria-pressed','false');
+ const b=(a,t,k='go')=>`<button type="button" class="${k}" data-p="${a}">${t}</button>`;
+ $('page').innerHTML=`<div class="top2"><p>${esc(x.name)}, הזמנה ${esc(x.o.number)}</p><h4 tabindex="-1">${esc(c.title)}</h4></div><ul>`+c.rows.map(r=>{
+  const form=r.edit&&x.edit!==null,act=form?`<label>${r.edit.label} <input id="amount" type="number" inputmode="numeric" min="1" max="10000000" value="${esc(x.edit)}"></label>${b('save','לשלוח')}${b('cancel','ביטול','alt')}<span id="wrong" role="alert"></span>`:
+   r.edit?b('edit',r.state==='you'?'לכתוב את הכמות הנכונה':'לשנות כמות',r.state==='you'?'go':'alt'):r.file?b('file','לצרף קובץ'):'';
+  return `<li class="${r.state}"><i></i><div><span>${esc(r.label)}</span><strong>${esc(r.value)}</strong>${r.note?`<span>${esc(r.note)}</span>`:''}${act?`<div class="act">${act}</div>`:''}</div></li>`}).join('')+
+  `</ul><div class="end">${c.approve?`לסיכום: ${esc(c.summary)}.${b('approve','לאשר את ההזמנה')}`:'בהדגמה הקובץ הוא לדוגמה, ושום דבר לא עולה או נשלח.'}</div>`;
+};
+const acted=(x,text)=>{
+ clearTimeout(x.timer);x.log.push({event:true,time:later(x.log.at(-1).time,2),text:'בדף ההזמנה: '+text});
+ x.waiting=false;work(x);show(x);$('page').querySelector('h4')?.focus({preventScroll:true});
+};
+const saveAmount=x=>{
+ const n=Number($('amount').value),e=x.o.customer.rows.find(r=>r.edit).edit,bad=!Number.isSafeInteger(n)||n<1||n>1e7?'צריך מספר שלם, 1 או יותר.':n===e.current?'זו כבר הכמות בהזמנה.':'';
+ if(bad){$('wrong').textContent=bad;$('amount').focus();return}
+ // A new amount cancels an earlier approval and goes back to production.
+ x.page={...x.page,quantity:{value:n,kind:e.kind},since:x.log.filter(m=>m.in).length};
+ x.edit=null;x.summed=false;delete x.answers.press;delete x.answers.confirm;
+ acted(x,`${e.kind==='additional'?'הכמות להוספה':e.kind==='reduction'?'הכמות להפחתה':'הכמות'} עודכנה ל־${n}`);
 };
 const open=isNew=>{
  const x=items[cur];$('sheet').hidden=!x;if(!x)return;
@@ -213,7 +262,7 @@ const open=isNew=>{
  $('title').textContent=x.moved&&!talk?`עוברת ל${x.moved[0]}`:o.title;
  $('rowsT').textContent=o.mode==='order'?'לפני שמדפיסים':talk?'לפני שעונים':'מה כתוב בהודעה';
  $('order').hidden=!o.rows.length;$('talkT').textContent='השיחה עם '+x.name;
- detail(x,isNew);
+ detail(x,isNew);client(x);
  const live=ready&&n.type==='wait'&&!x.typing&&x.used>=x.replies.length;
  $('reply').hidden=x.typing;$('draft').hidden=!d;$('draft').value=x.draft??'';$('live').hidden=!live;const unsure=d&&n.what==='confirm'&&x.summed;$('say').hidden=d&&!unsure;
  $('replyT').textContent=d?`טיוטת תשובה ל${x.name}`:n.type==='wait'?'בהמתנה':n.type==='finish'?'מוכן':n.type==='done'?'נסגר':n.type==='handoff'?(x.owners[0]==='בדיקה ידנית'?'אדם קורא וממשיך':`ממשיכים ב${x.owners.join(' וב')}`):n.title;
@@ -262,7 +311,18 @@ $('act').onclick=async e=>{
  }
  show(x);top();
 };
-$('rows').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const x=items[cur];x.sel=b.dataset.r;detail(x);$('rows').querySelector('[aria-pressed=true]').focus({preventScroll:true})};
+$('rows').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const x=items[cur];x.sel=b.dataset.r;x.view='chat';detail(x);client(x);$('rows').querySelector('[aria-pressed=true]').focus({preventScroll:true})};
+$('views').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const x=items[cur];x.view=b.dataset.v;detail(x);client(x)};
+$('page').onclick=e=>{
+ const a=e.target.closest('[data-p]')?.dataset.p,x=items[cur];if(!a)return;
+ if(a==='save')return saveAmount(x);
+ if(a==='edit'){x.edit=x.o.customer.rows.find(r=>r.edit).edit.current??'';client(x);$('amount').focus();$('amount').select();return}
+ if(a==='cancel'){x.edit=null;client(x);$('page').querySelector('[data-p=edit]').focus();return}
+ if(a==='file'){x.files++;x.page={...x.page,file:x.files>1?`file-v${x.files}.pdf`:'file.pdf'};delete x.answers.file;return acted(x,`צורף ${x.page.file}`)}
+ x.answers.confirm=0;acted(x,'הסיכום אושר');
+};
+$('page').oninput=e=>{if(e.target.id==='amount')items[cur].edit=e.target.value};
+$('page').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='amount'){e.preventDefault();saveAmount(items[cur])}};
 $('draft').oninput=e=>{items[cur].draft=e.target.value};
 $('list').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;cur=+b.dataset.i;document.body.classList.add('open');draw();open();
  if(phone.matches){scrollTo(0,0);$('back').focus()}else $('list').querySelector(`[data-i="${cur}"]`).focus({preventScroll:true})};
