@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>תיבת פניות לדפוס</title>
+<meta name="claude:search" content="Demo of a Hebrew inbox for a print shop. Fictional WhatsApp messages are sorted by type and handler from recorded AI model answers. Opening one shows the original message, the extracted details, what is missing and a reply draft; clicking a detail highlights the words it came from. Light rounded layout with a cyan message panel.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#edf0f2,#0b0f12);--ink:light-dark(#0e1417,#edf2f4);--sheet:light-dark(#fff,#151b1f);
+--soft:light-dark(#57636b,#a2afb7);--line:light-dark(#e1e6e9,#2b353b);--fill:light-dark(#f3f5f6,#1e262b);
+--cyan:#1fb8ee;--mag:light-dark(#c9006b,#ff6fb5);--yel:#ffe500;--key:#0e1417}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,Arial,sans-serif;overflow-x:clip}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+
+header{max-width:1400px;margin:auto;padding:22px max(3vw,16px) 18px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
+header h1{font-size:23px;font-weight:600;line-height:1.2;display:flex;align-items:center;gap:10px}
+.reg{isolation:isolate;width:26px;height:26px;flex:none}
+header p{font-size:14px;color:var(--soft)}
+#sum{color:var(--ink);font-weight:500}
+
+main{display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:20px;align-items:start;max-width:1400px;margin:auto;padding:0 max(3vw,16px) 48px}
+#filters{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:12px}
+#filters button{border:0;background:var(--sheet);border-radius:22px;padding:0 13px;font-size:14px}
+#filters button[aria-pressed=true]{background:var(--ink);color:var(--sheet);font-weight:500}
+
+#list{list-style:none;margin:0;padding:6px;background:var(--sheet);border-radius:20px}
+#list button{display:block;width:100%;text-align:start;border:0;background:none;padding:11px 14px 12px;border-radius:15px}
+#list button:hover{background:var(--fill)}
+#list button[aria-current=true]{background:var(--cyan);color:var(--key)}
+.top{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.top b{font-size:16px;font-weight:600}
+.say{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.kind{font-size:14px;color:var(--soft)}
+[aria-current=true] .kind{color:inherit}
+.hot{background:light-dark(#c9006b,#ff6fb5);color:light-dark(#fff,#0b0d0e);padding:1px 9px;border-radius:10px;margin-inline-end:6px;font-weight:500}
+.done .say,.done b{opacity:.6;text-decoration:line-through}
+
+#wrap{position:sticky;top:20px}
+#sheet{background:var(--sheet);border-radius:26px;padding:10px}
+#hero{background:var(--cyan);color:var(--key);border-radius:18px;padding:clamp(18px,2.4vw,32px)}
+#back{display:none}
+.meta{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;font-size:15px}
+.meta h2{font-size:16px;font-weight:600}
+#msg{font-size:clamp(24px,2.9vw,38px);font-weight:500;line-height:1.42;letter-spacing:-.01em;margin-top:14px;text-wrap:balance}
+
+.cols,#reply{padding:26px clamp(8px,2.4vw,32px) 0}
+#reply{padding-bottom:24px}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:26px 36px}
+h3{font-size:18px;font-weight:600;line-height:1.3;margin-bottom:10px}
+#facts{display:grid;gap:6px}
+#facts button,#facts .calc{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:10px;width:100%;text-align:start;align-items:baseline;border:0;border-radius:12px;background:var(--fill);padding:10px 14px}
+#facts .calc{background:none;box-shadow:inset 0 0 0 1px var(--line)}
+#facts button[aria-pressed=true]{background:var(--yel);color:var(--key)}
+#facts span{color:var(--soft);font-size:15px}
+#facts button[aria-pressed=true] span{color:inherit}
+#facts strong{font-weight:500}
+small{font-size:14px;color:var(--soft)}
+#miss{margin:0;padding:0;list-style:none}
+#miss li{padding:10px 0;padding-inline-start:26px;position:relative}
+#miss li::before{content:"";position:absolute;inset-inline-start:2px;top:16px;width:12px;height:12px;border-radius:50%;border:2.5px solid var(--mag)}
+textarea{display:block;width:100%;min-height:104px;padding:13px 16px;border:1px solid transparent;background:var(--fill);border-radius:14px;resize:vertical;line-height:1.55}
+textarea[readonly]{background:none;border-color:var(--line)}
+.act{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:14px}
+.go{background:var(--ink);color:var(--sheet);border:0;border-radius:24px;padding:10px 26px;font-weight:500}
+.undo{background:var(--fill);border:0;border-radius:24px;padding:10px 20px}
+#note,#state{font-size:15px;color:var(--soft);max-width:60ch}
+
+#add{background:var(--sheet);border-radius:20px;padding:14px;margin-bottom:12px}
+#add label{display:block;font-size:14px;color:var(--soft);margin-bottom:8px}
+#add textarea{min-height:76px}
+#proof{margin:0 clamp(8px,2.4vw,32px);padding:6px 0 18px;border-top:1px solid var(--line)}
+summary{cursor:pointer;font-weight:500;padding:12px 0}
+#proof ol{margin:0 0 14px;padding-inline-start:22px;max-width:62ch}
+#proof li{margin-bottom:6px}#proof b{font-weight:600}
+#runs{font-size:15px;color:var(--soft);margin-bottom:10px}
+pre{margin:0;overflow-x:auto;background:var(--fill);border-radius:14px;padding:14px;font:13px/1.6 Consolas,Menlo,monospace}
+.seg{cursor:pointer;text-decoration:underline 3px rgb(14 20 23/.3);text-underline-offset:7px}
+.seg.on{background:var(--yel);padding:2px 0;text-decoration:none;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.seg.a{border-start-start-radius:7px;border-end-start-radius:7px;}.seg.z{border-start-end-radius:7px;border-end-end-radius:7px}
+
+@media(max-width:1020px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+ main{display:block;padding-inline:12px}
+ header{padding:16px 16px 14px}
+ #filters button{padding:0 11px}
+ body:not(.open) #wrap,body.open #inbox{display:none}
+ #wrap{position:static}
+ #back{display:block;border:0;background:var(--sheet);border-radius:22px;padding:0 16px;font-weight:500;margin-bottom:12px}
+ textarea{min-height:156px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1><svg class="reg" viewBox="0 0 26 26" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#1fb8ee"/><circle cx="16" cy="10" r="8" fill="#ec008c" style="mix-blend-mode:multiply"/><circle cx="13" cy="16" r="8" fill="#ffe500" style="mix-blend-mode:multiply"/></svg>לפני שיורד לדפוס</h1><p id="sum"></p><p id="about"></p></header>
+<main>
+ <section id="inbox" aria-label="פניות">
+  <div id="filters" role="group" aria-label="סינון לפי מי מטפל"></div>
+  <form id="add" hidden><label for="fresh">הודעה חדשה לבדיקה, רק טקסט בדוי. היא נשלחת ל־OpenAI.</label><textarea id="fresh" maxlength="6000" required></textarea><div class="act"><button class="go" id="send">לבדוק עם המודל</button><span id="sent" role="status"></span></div></form>
+  <ul id="list"></ul>
+ </section>
+ <section id="wrap" aria-label="הפנייה הפתוחה">
+  <button id="back" type="button">חזרה לכל הפניות</button>
+  <article id="sheet">
+   <div id="hero"><div class="meta"><h2 id="who"></h2><span id="kind"></span><span id="owner"></span></div>
+   <p id="msg"></p></div>
+   <div class="cols">
+    <section><h3>מה כתוב בהודעה</h3><div id="facts"></div></section>
+    <section><h3 id="missT">מה צריך לברר</h3><ul id="miss"></ul></section>
+   </div>
+   <section id="reply">
+    <h3 id="replyT"></h3>
+    <textarea id="draft" aria-labelledby="replyT"></textarea>
+    <p id="note"></p>
+    <div class="act"><button class="go" id="go" type="button"></button><button class="undo" id="undo" type="button">ביטול</button><span id="state" role="status"></span></div>
+   </section>
+   <details id="proof"><summary>איך המערכת הגיעה לזה</summary>
+    <ol><li><b>המודל מצטט.</b> לכל פרט הוא חייב להביא מילים מתוך ההודעה.</li><li><b>הבדיקה משווה.</b> ציטוט שלא נמצא בהודעה, או שלא מתאים למספר, נדחה.</li><li><b>כללים קבועים מחליטים.</b> הם קובעים מי מטפל, מה חסר ומה כתוב בטיוטה. המודל לא מאשר ייצור ולא כותב ללקוח.</li></ol>
+    <p id="runs"></p><pre id="raw" dir="ltr" tabindex="0" aria-label="תשובת המודל"></pre></details>
+  </article>
+ </section>
+</main>
+<script src="engine.js"></script>
+<script src="triage.js"></script>
+<script src="recordings.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const R=globalThis.PRINT_RECORDINGS??{items:[]};
+const {triage}=PrintTriage;
+const make=(m,model)=>{const c=triage({text:m.text,raw:m.runs[0],receivedAt:m.receivedAt??null});return {...m,c,draft:c.draft,model}};
+const items=R.items.map(m=>make(m,R.model));
+items.sort((a,b)=>b.c.urgent-a.c.urgent);
+let cur=Math.max(0,items.findIndex(x=>x.id==='reduce')),act=0,flt='';
+const phone=matchMedia('(max-width:760px)');
+$('about').textContent=R.recordedAt?`הודעות בדויות. תשובות אמיתיות של ${R.model}, הוקלטו ב־${new Date(R.recordedAt).toLocaleDateString('he-IL')}`:'עדיין אין הקלטות של המודל';
+
+const draw=()=>{
+ const left=items.filter(x=>!x.done).length,owners=['',...new Set(items.flatMap(x=>x.c.owners))];
+ $('sum').textContent=!left?'כל הפניות טופלו':left===1?'פנייה אחת מחכה לטיפול':`${left} פניות מחכות לטיפול`;
+ $('filters').innerHTML=owners.map(o=>`<button type="button" data-o="${esc(o)}" aria-pressed="${o===flt}">${o?esc(o):'הכול'} ${items.filter(x=>!o||x.c.owners.includes(o)).length}</button>`).join('');
+ $('list').innerHTML=items.map((x,i)=>flt&&!x.c.owners.includes(flt)?'':`<li><button type="button" data-i="${i}" class="${x.done?'done':''}" aria-current="${i===cur}"><span class="top"><b>${esc(x.name)}</b><span>${esc(x.time)}</span></span><span class="say">${esc(x.text)}</span><span class="kind">${x.c.urgent?'<span class="hot">דחוף</span>':''}${esc(x.c.kind)}${x.done?' · טופל':''}</span></button></li>`).join('');
+};
+// Quotes may overlap, so the message is cut at every quote edge and each piece knows its details.
+const message=x=>{
+ const f=x.c.facts,cuts=[...new Set([0,x.text.length,...f.flatMap(q=>q.range??[])])].sort((a,b)=>a-b);
+ const on=f[act]?.range;
+ $('msg').innerHTML=cuts.slice(0,-1).map((a,i)=>{
+  const b=cuts[i+1],t=esc(x.text.slice(a,b));
+  const hit=f.map((q,n)=>({n,r:q.range})).filter(q=>q.r&&q.r[0]<=a&&q.r[1]>=b).sort((p,q)=>(p.r[1]-p.r[0])-(q.r[1]-q.r[0]))[0];
+  if(!hit)return t;
+  const lit=on&&on[0]<=a&&on[1]>=b;
+  return `<span data-f="${hit.n}" class="seg${lit?' on':''}${lit&&on[0]===a?' a':''}${lit&&on[1]===b?' z':''}">${t}</span>`;
+ }).join('');
+ $('facts').innerHTML=(f.length?f.map((q,i)=>`<button type="button" data-f="${i}" aria-pressed="${i===act}"><span>${esc(q.label)}</span><strong>${esc(q.value)}</strong></button>`).join(''):'<p>המודל לא מצא פרט שאפשר לבסס על ההודעה.</p>')+x.c.calc.map(c=>`<div class="calc"><span>${esc(c.label)}</span><div><strong>${esc(c.value)}</strong> <small>חושב לפי כלל, לא כתוב בהודעה</small></div></div>`).join('');
+};
+const open=()=>{
+ const x=items[cur];$('sheet').hidden=!x;if(!x)return;
+ const c=x.c,d=c.draft!==null,to=c.owners.join(' ו'),manual=c.owners[0]==='בדיקה ידנית';
+ $('who').textContent=x.name+', '+x.time;$('kind').textContent=c.kind;$('owner').textContent=manual?'עובר לבדיקה ידנית':'מטפלים: '+c.owners.join(', ');
+ message(x);
+ $('miss').innerHTML=c.missing.map(q=>`<li>${esc(q)}</li>`).join('');
+ $('replyT').textContent=d?'טיוטת תשובה':'בלי טיוטה';
+ $('draft').hidden=!d;$('draft').value=x.draft??'';$('draft').readOnly=!!x.done;
+ $('note').hidden=d;$('note').textContent=c.why;
+ $('go').hidden=!!x.done;$('go').textContent=d?'לאשר את התשובה':manual?'להעביר לבדיקה':'להעביר ל'+to;
+ $('undo').hidden=!x.done;
+ $('state').textContent=x.done?(d?'התשובה אושרה. זו הדגמה, ושום דבר לא נשלח.':'הפנייה הועברה. זו הדגמה, ושום דבר לא נשלח.'):(d?'אפשר לערוך לפני שמאשרים':'');
+ const kinds=x.runs.map(raw=>triage({text:x.text,raw}).kind),same=kinds.filter(k=>k===kinds[0]).length;
+ $('runs').textContent=(x.runs.length>1?`ההודעה נשלחה למודל ${x.runs.length} פעמים, וב־${same} מתוכן יצא אותו סוג פנייה. כאן מוצגת תמיד הריצה הראשונה. `:'')+(c.ignored.length?`פרטים שנדחו בבדיקה: ${c.ignored.join(', ')}.`:'אף פרט לא נדחה בבדיקה.');
+ $('raw').textContent=JSON.stringify(x.runs[0],null,2);
+};
+const pick=e=>{const b=e.target.closest('[data-f]');if(!b)return;act=+b.dataset.f;message(items[cur]);if(b.tagName==='BUTTON')$('facts').querySelector(`[data-f="${act}"]`).focus({preventScroll:true})};
+$('facts').onclick=pick;$('msg').onclick=pick;
+$('list').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;cur=+b.dataset.i;act=0;document.body.classList.add('open');draw();open();
+ if(phone.matches){scrollTo(0,0);$('back').focus()}else $('list').querySelector(`[data-i="${cur}"]`).focus({preventScroll:true})};
+$('filters').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;flt=b.dataset.o;
+ if(flt&&!items[cur].c.owners.includes(flt)){cur=items.findIndex(x=>x.c.owners.includes(flt));act=0;open()}
+ draw();$('filters').querySelector('[aria-pressed=true]').focus()};
+$('back').onclick=()=>{document.body.classList.remove('open');scrollTo(0,0);$('list').querySelector('[aria-current=true]')?.focus()};
+$('draft').oninput=e=>{items[cur].draft=e.target.value};
+$('go').onclick=()=>{items[cur].done=true;draw();open();$('undo').focus()};
+$('undo').onclick=()=>{items[cur].done=false;draw();open();$('go').focus()};
+
+// Live extraction exists only on the local server; the public demo plays recordings.
+if(location.hostname==='127.0.0.1')fetch('/api/info').then(r=>r.json()).then(info=>{
+ if(!info.ready)return;
+ $('add').hidden=false;
+ const errors={provider_http_401:'המפתח נדחה. צריך להפעיל את השרת עם מפתח תקין.',provider_http_404:'המודל הזה כבר לא קיים ב־OpenAI. צריך לעדכן את שמו בשרת.',provider_http_429:'נגמר הקרדיט או שעברת את המכסה ב־OpenAI.',provider_connection_failed:'אין חיבור ל־OpenAI. כדאי לבדוק את האינטרנט ולנסות שוב.'};
+ $('add').onsubmit=async e=>{
+  e.preventDefault();const text=$('fresh').value.trim();if(!text)return;
+  $('send').disabled=true;$('sent').textContent='בודק, זה לוקח כמה שניות';
+  try{
+   const res=await fetch('/api/extract',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,fictional:true})}),body=await res.json();
+   if(!res.ok)throw Error(errors[body.error]??'המודל לא החזיר תשובה תקינה. אפשר לנסות שוב.');
+   const now=new Date();
+   items.unshift(make({name:'הודעה חדשה',time:now.toTimeString().slice(0,5),receivedAt:now.toISOString(),text,runs:[Object.fromEntries(Object.entries(body.raw).filter(([,v])=>v!==null))]},info.model));
+   cur=0;act=0;flt='';$('fresh').value='';$('sent').textContent='';document.body.classList.add('open');draw();open();
+  }catch(err){$('sent').textContent=err instanceof TypeError?'השרת המקומי לא עונה. כדאי לבדוק שהוא עדיין פועל.':err.message}
+  finally{$('send').disabled=false}
+ };
+}).catch(()=>{});
+draw();open();
+}
+</script>
+</body>
+</html>
