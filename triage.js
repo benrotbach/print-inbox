@@ -137,7 +137,7 @@ function changeCard(f,v,q,op,calc){
 }
 // One open order: every message so far, what is closed, what is still open, and the single next step.
 // state: {name, messages:[{text,raw,receivedAt,question}], answers:{check:option}, choices:{field:option}, page, waiting, closed}
-// page is what the customer did on the order page: {quantity:{value,kind}, file:name, since:index of the first message after the last change there}
+// page is what the customer did on the order page: {quantity:{value,kind}, file:name, report:[{level,text}] from pdfcheck.js, since:index of the first message after the last change there}
 const teamWaits={'הפקה':'ההפקה צריכה לענות','גרפיקה':'הגרפיקה צריכה לענות','מכירות':'המכירות צריכות לענות','שירות':'השירות צריך לענות'};
 const outside=['price_question','availability_question','new_order'];
 const amount=(op,q)=>op==='reduction'?`להפחית ${num.format(q)}`:op==='additional'?`להוסיף ${num.format(q)}`:op==='total'?`${num.format(q)} בסך הכול`:num.format(q);
@@ -173,6 +173,7 @@ function order({name='',messages,answers={},choices={},page={},waiting=false,clo
   return e?{at:e.message,range:locate(messages[e.message].text,e.evidence)}:{};
  };
  const ignored=merged.ignored;
+ const report=page.file?page.report??[]:[],faults=report.filter(r=>r.level==='bad').map(r=>r.text);
 
  // Not a conversation about an open order: recognize it, hand it over and stop.
  if(!['change','status_question'].includes(kind)){
@@ -216,9 +217,9 @@ function order({name='',messages,answers={},choices={},page={},waiting=false,clo
   if(has('שינוי כמות')||has('שינוי קובץ'))check('press','הפקה','האם ההדפסה התחילה',`האם ההדפסה של ${the} כבר התחילה?`,[
    {label:'עוד לא התחילה',ok:true,value:'עוד לא'},
    {label:'כבר התחילה',ok:false,value:'כבר התחילה, צריך החלטה',text:`ההדפסה של ${the} כבר התחילה. אנחנו בודקים אם עוד אפשר ${and(card.got)}, ונחזור עם תשובה.`,then:'ההפקה מחליטה אם עוד אפשר לשנות.'}]);
-  if(has('שינוי קובץ'))check('file','גרפיקה','קובץ סופי',`הקובץ המתוקן של ${the} הגיע, והוא מוכן להדפסה?`,[
+  if(has('שינוי קובץ'))check('file','גרפיקה','קובץ סופי',faults.length?`בבדיקה הראשונית של ${page.file} נמצאה בעיה. הקובץ מוכן להדפסה?`:`הקובץ המתוקן של ${the} הגיע, והוא מוכן להדפסה?`,[
    {label:'הגיע ומוכן',ok:true,value:'הגיע ונבדק'},
-   {label:'עוד לא',ok:false,value:'עוד אין קובץ שאפשר להדפיס',text:`עוד חסר לנו קובץ סופי שאפשר להדפיס עבור ${the}. אפשר לשלוח אותו שוב?`,then:'מחכים לקובץ סופי.'}]);
+   {label:'עוד לא',ok:false,value:'עוד אין קובץ שאפשר להדפיס',text:faults.length?`בדקנו את הקובץ של ${the}, וצריך לתקן אותו לפני ההדפסה. ${faults.join('. ')}. אפשר לשלוח קובץ מתוקן?`:`עוד חסר לנו קובץ סופי שאפשר להדפיס עבור ${the}. אפשר לשלוח אותו שוב?`,then:'מחכים לקובץ סופי.'}]);
   if(has('תוספת להזמנה'))check('stock','מכירות','זמינות ומחיר',`אפשר לספק ${rows.find(r=>r.id==='extra').value}, והמחיר סוכם?`,[
    {label:'כן, סוכם',ok:true,value:'סוכם'},
    {label:'אי אפשר',ok:false,value:'אי אפשר לספק',text:`בדקנו, ולא נוכל להוסיף ${v('additionalProduct')??'את המוצר'} ל${the}. ההזמנה המקורית נשארת כמו שהיא.`,then:'ההזמנה המקורית נשארת בלי התוספת.'}]);
@@ -231,7 +232,7 @@ function order({name='',messages,answers={},choices={},page={},waiting=false,clo
   Object.assign(row,{ok:false,clash:true,value:'בשיחה יש שתי תשובות שונות',note:'',at:c.at,range:locate(messages[c.at].text,c.evidence)});
  }
  for(const r of rows)if(!r.ok&&!r.clash){r.fromCustomer=true;r.value||=waiting?'שאלנו, מחכים לתשובה':'חסר, צריך לשאול'}
- for(const c of checks){const a=c.options[answers[c.id]];rows.push({id:c.id,label:c.label,ok:!!a?.ok,value:a?.value??(c.id==='file'&&page.file?`${page.file} הגיע. `:'')+teamWaits[c.team],...(a?.ok&&c.id==='file'&&page.file?{note:page.file}:{})})}
+ for(const c of checks){const a=c.options[answers[c.id]];rows.push({id:c.id,label:c.label,ok:!!a?.ok,value:a?.value??(c.id==='file'&&page.file?`${page.file} הגיע. `:'')+teamWaits[c.team],...(a?.ok&&c.id==='file'&&page.file?{note:page.file}:{}),...(c.id==='file'&&report.length?{report}:{})})}
  const before=rows.every(r=>r.ok),change=kind==='change',yes=before&&(!!f.confirmsSummary||answers.confirm===0);
  if(change)rows.push({id:'confirm',label:'אישור של הלקוח',ok:yes,value:yes?'הסיכום אושר':before&&waiting?'שלחנו סיכום, מחכים לתשובה':'עוד לא ביקשנו',...(yes?source('confirmsSummary'):{})});
 
@@ -261,8 +262,9 @@ function order({name='',messages,answers={},choices={},page={},waiting=false,clo
   }
   for(const r of rows.filter(r=>['fix','extra','delivery','what'].includes(r.id)))list.push({label:r.id==='fix'?'התיקון שביקשת':r.label,state:r.ok?'ok':'you',value:r.ok?r.value:'חסרים פרטים, אפשר לכתוב לנו בשיחה'});
   if(checks.some(c=>c.id==='file'))list.push(answers.file===0?{label:'הקובץ',state:'ok',value:'נבדק ומוכן להדפסה',note:page.file}:
-   page.file&&answers.file===undefined?{label:'הקובץ',state:'us',value:page.file,note:'הגיע, הגרפיקה בודקת'}:
-   {label:'הקובץ',state:'you',value:answers.file===1?'צריך קובץ אחר':'מחכים לקובץ המתוקן',note:answers.file===1?'הגרפיקה בדקה, ואי אפשר להדפיס את הקובץ הקודם':'אם כבר שלחת אותו, אין צורך לצרף שוב',file:open});
+   page.file&&answers.file===undefined&&faults.length?{label:'הקובץ',state:'you',value:page.file,note:'אפשר לצרף קובץ מתוקן, או לחכות לתשובה של הגרפיקה',report,file:open}:
+   page.file&&answers.file===undefined?{label:'הקובץ',state:'us',value:page.file,note:'הגיע, הגרפיקה בודקת',report,file:open}:
+   {label:'הקובץ',state:'you',value:answers.file===1?'צריך קובץ אחר':'מחכים לקובץ המתוקן',note:answers.file===1?'הגרפיקה בדקה, ואי אפשר להדפיס את הקובץ הקודם':'אם כבר שלחת אותו, אין צורך לצרף שוב',...(answers.file===1?{report}:{}),file:open});
   const ours=checks.filter(c=>c.id!=='file'),done=ours.every(c=>c.options[answers[c.id]]?.ok),no=refused&&answers.file!==1;
   if(ours.length)list.push({label:'הבדיקה של בית הדפוס',state:done?'ok':'us',value:no?refused.value:done?'אפשר לבצע':'עוד בודקים'});
   const mine=list.filter(r=>r.state==='you').length;

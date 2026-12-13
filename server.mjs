@@ -71,7 +71,7 @@ export async function loadValidator(){
 
 const pages={
  'index.html':'text/html; charset=utf-8','engine.js':'text/javascript; charset=utf-8',
- 'triage.js':'text/javascript; charset=utf-8','recordings.js':'text/javascript; charset=utf-8',
+ 'triage.js':'text/javascript; charset=utf-8','pdfcheck.js':'text/javascript; charset=utf-8','recordings.js':'text/javascript; charset=utf-8',
  'case-study.html':'text/html; charset=utf-8',
  'fonts/rubik-hebrew.woff2':'font/woff2','fonts/rubik-latin.woff2':'font/woff2',
  'screenshots/desktop.png':'image/png','screenshots/mixed.png':'image/png','screenshots/customer.png':'image/png',

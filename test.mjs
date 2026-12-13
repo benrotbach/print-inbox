@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import './engine.js';import './triage.js';
+import './engine.js';import './triage.js';import './pdfcheck.js';
 import {startServer,FIELD_NAMES} from './server.mjs';
 const {triage,order,locate}=globalThis.PrintTriage,e=(value,evidence)=>({value,evidence});
 const reduce='האם אפשר להוריד 30 כוסות מההזמנה שלי של 230?';
@@ -96,7 +96,7 @@ test('פריט נפרד עובר למכירות בלי לעדכן את כמות 
 test('השרת מגיש רק את נכסי מקרה הבוחן המורשים ובסוג התוכן הנכון',async()=>{
  const app=await startServer({provider:async()=>{throw Error('Unexpected model call');}});
  try{
-  for(const [path,type] of [['case-study.html','text/html; charset=utf-8'],['fonts/rubik-hebrew.woff2','font/woff2'],['fonts/rubik-latin.woff2','font/woff2'],...['desktop','mixed','customer','mobile-list','mobile-order'].map(name=>[`screenshots/${name}.png`,'image/png'])]){
+  for(const [path,type] of [['case-study.html','text/html; charset=utf-8'],['pdfcheck.js','text/javascript; charset=utf-8'],['fonts/rubik-hebrew.woff2','font/woff2'],['fonts/rubik-latin.woff2','font/woff2'],...['desktop','mixed','customer','mobile-list','mobile-order'].map(name=>[`screenshots/${name}.png`,'image/png'])]){
    const res=await fetch(`${app.url}/${path}`);
    assert.equal(res.status,200,path);assert.equal(res.headers.get('content-type'),type,path);
    const body=Buffer.from(await res.arrayBuffer());assert.ok(body.length>0,path);
@@ -185,4 +185,42 @@ test('דף הלקוח: כמות חדשה מבטלת אישור שניתן קוד
  assert.equal(order({messages,answers}).next.type,'finish');
  const o=order({messages,answers,page:{quantity:{value:180,kind:'total'},since:3}});
  assert.equal(row(o,'quantity').value,'180 כוסות במקום 230');assert.equal(row(o,'confirm').ok,false);assert.equal(o.next.what,'confirm');
+});
+const {checkPdf,samplePdf,readPages}=globalThis.PrintPdf,booklet={size:[148,210],pages:24,booklet:true};
+const levels=r=>Object.fromEntries(r.map(x=>[x.id,x.level]));
+const pdf=body=>new TextEncoder().encode('%PDF-1.4\n'+body).buffer;
+test('בדיקת PDF: קובץ תקין, גודל שגוי, מספר עמודים ושוליים',async()=>{
+ assert.deepEqual(levels(await checkPdf(samplePdf({size:[148,210],pages:24,bleed:3}),booklet)),{size:'ok',pages:'ok',bleed:'ok'});
+ const bad=await checkPdf(samplePdf({size:[210,297],pages:23}),booklet);
+ assert.deepEqual(levels(bad),{size:'bad',pages:'bad',bleed:'warn'});
+ assert.match(bad[0].text,/A4.*A5/);assert.match(bad[1].text,/23.*24.*להתחלק ב־4/);
+ // A larger page with no marked cut line.
+ assert.deepEqual(levels(await checkPdf(samplePdf({size:[154,216],pages:24}),booklet)),{size:'ok',pages:'ok',bleed:'ok'});
+ assert.equal(levels(await checkPdf(samplePdf({size:[152,214],pages:24}),booklet)).bleed,'warn');
+ assert.match((await checkPdf(samplePdf({size:[296,210],pages:12}),booklet))[0].text,/שני עמודים/);
+ assert.match((await checkPdf(samplePdf({size:[210,148],pages:24}),booklet))[0].text,/לרוחב/);
+});
+test('בדיקת PDF: סיבוב, ירושה, קו חיתוך זהה לדף, וקובץ שנשמר שוב',async()=>{
+ const page=await readPages(pdf('1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Kids[3 0 R]/Count 1/Rotate 90/MediaBox[0 0 420 595]>>endobj 3 0 obj<</Type/Page/Parent 2 0 R>>endobj trailer<</Root 1 0 R>>'));
+ assert.equal(Math.round(page[0].w),210);assert.equal(Math.round(page[0].h),148);
+ const one={size:[148,210],pages:1,booklet:false},body=box=>`1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/MediaBox${box}/TrimBox${box}/BleedBox${box}>>endobj trailer<</Root 1 0 R>>`;
+ assert.deepEqual(levels(await checkPdf(pdf(body('[0 0 436.5 612.3]')),one)),{size:'ok',pages:'ok',bleed:'ok'});
+ const again=await readPages(pdf(body('[0 0 595 842]')+'\n3 0 obj<</Type/Page/MediaBox[0 0 420 595]>>endobj'));
+ assert.equal(Math.round(again[0].w),148);
+});
+test('בדיקת PDF: קובץ שאי אפשר לקרוא לא עובר בשקט',async()=>{
+ const code=async b=>(await checkPdf(b,booklet))[0].code;
+ assert.equal(await code(new TextEncoder().encode('hello').buffer),'not_pdf');
+ assert.equal(await code(pdf('trailer<</Encrypt 5 0 R/Root 1 0 R>>')),'locked');
+ assert.equal(await code(pdf('1 0 obj<</Type/Catalog')),'unreadable');
+ assert.equal(await code(pdf('1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Kids[2 0 R]>>endobj trailer<</Root 1 0 R>>')),'unreadable');
+});
+test('ממצא בקובץ מגיע ללקוח, לגרפיקה ולטיוטה, ואדם עדיין מחליט',()=>{
+ const messages=[{text:'הזמנה 4790, תקנו את עמוד 3',raw:{requestKind:e('change','תקנו'),revisionPage:e(3,'עמוד 3'),orderNumber:e('4790','הזמנה 4790')}}];
+ const page={file:'file.pdf',report:[{level:'bad',text:'הקובץ בגודל A4, וההזמנה היא A5'}]};
+ let o=order({messages,page,answers:{press:0}});
+ assert.equal(o.customer.title,'דבר אחד מחכה לך');assert.equal(o.next.id,'file');assert.match(o.next.text,/נמצאה בעיה/);assert.equal(row(o,'file').ok,false);
+ o=order({messages,page,answers:{press:0,file:1}});assert.equal(o.next.type,'draft');assert.match(o.next.text,/A4, וההזמנה היא A5/);
+ o=order({messages,page,answers:{press:0,file:0}});assert.ok(o.customer.approve);
+ o=order({messages,page:{file:'file.pdf',report:[{level:'ok',text:'הגודל מתאים'}]},answers:{press:0}});assert.equal(row(o,'file').ok,false);assert.equal(o.customer.approve,false);
 });
