@@ -94,6 +94,7 @@ textarea{display:block;width:100%;min-height:104px;padding:13px 16px;border:1px 
 .alt{background:var(--fill)}
 .quiet{border:0;background:none;color:var(--soft);padding:0 4px;text-decoration:underline;text-underline-offset:4px;font-size:15px}
 #say{color:var(--soft);font-size:15px;max-width:60ch}
+#say:not([hidden])+#draft:not([hidden]){margin-top:12px}
 #liveL{display:block;font-size:14px;color:var(--soft);margin:14px 0 8px}
 
 #add{background:var(--sheet);border-radius:20px;padding:14px;margin-bottom:12px}
@@ -212,15 +213,15 @@ const open=isNew=>{
  $('order').hidden=!o.rows.length;$('talkT').textContent='השיחה עם '+x.name;
  detail(x,isNew);
  const live=ready&&n.type==='wait'&&!x.typing&&x.used>=x.replies.length;
- $('reply').hidden=x.typing;$('draft').hidden=!d;$('draft').value=x.draft??'';$('live').hidden=!live;$('say').hidden=d;
+ $('reply').hidden=x.typing;$('draft').hidden=!d;$('draft').value=x.draft??'';$('live').hidden=!live;const unsure=d&&n.what==='confirm'&&x.summed;$('say').hidden=d&&!unsure;
  $('replyT').textContent=d?`טיוטת תשובה ל${x.name}`:n.type==='wait'?'בהמתנה':n.type==='finish'?'מוכן':n.type==='done'?'נסגר':n.type==='handoff'?(x.owners[0]==='בדיקה ידנית'?'אדם קורא וממשיך':`ממשיכים ב${x.owners.join(' וב')}`):n.title;
  const recorded=n.type==='wait'&&!live&&!x.typing;
- $('say').textContent=(n.text??'')+(n.type==='done'||recorded?' זו הדגמה, ושום דבר לא נשלח.':'');
+ $('say').textContent=unsure?'בתשובה אין אישור ברור של הסיכום. כדאי לקרוא אותה לפני שממשיכים.':(n.text??'')+(n.type==='done'||recorded?' זו הדגמה, ושום דבר לא נשלח.':'');
  const b=(a,t,c='go')=>`<button type="button" class="${c}" data-a="${a}">${esc(t)}</button>`;
  $('act').innerHTML=(d?b('send','לאשר ולשלוח')+'<small>אפשר לערוך לפני שמאשרים</small>':
   n.options?n.options.map((t,i)=>b(i,t,i&&n.type==='check'?'alt':n.type==='choose'?'alt':'go')).join(''):
   n.type==='finish'?b('close',n.label):n.type==='handoff'?b('close',manual?'להעביר לבדיקה':'להעביר ל'+x.owners.join(' ול')):
-  live?b('answer','לבדוק עם המודל'):'')+(d&&n.what==='confirm'&&x.summed?b('confirmed','הלקוח אישר','alt'):'')+(x.log.length>1||x.closed||Object.keys(x.answers).length?b('again','להתחיל את השיחה מחדש','quiet'):'');
+  live?b('answer','לבדוק עם המודל'):'')+(unsure?b('confirmed','הלקוח אישר','alt'):'')+(x.log.length>1||x.closed||Object.keys(x.answers).length?b('again','להתחיל את השיחה מחדש','quiet'):'');
  const ins=x.log.filter(m=>m.in);
  $('runs').textContent=(ins[0].runs.length>1?`כל הודעה נשלחה למודל ${ins[0].runs.length} פעמים, ותמיד מוצגת הריצה הראשונה. `:'')+(o.ignored.length?`פרטים שנדחו בבדיקה: ${o.ignored.map(i=>i.field??i).join(', ')}.`:'אף פרט לא נדחה בבדיקה.');
  $('raw').textContent=ins.map(m=>JSON.stringify(m.raw,null,2)).join('\n\n');

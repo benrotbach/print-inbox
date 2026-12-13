@@ -75,7 +75,7 @@ const pages={
  'case-study.html':'text/html; charset=utf-8',
  'fonts/rubik-hebrew.woff2':'font/woff2','fonts/rubik-latin.woff2':'font/woff2',
  'screenshots/desktop.png':'image/png','screenshots/mixed.png':'image/png',
- 'screenshots/mobile-list.png':'image/png','screenshots/mobile-urgent.png':'image/png'
+ 'screenshots/mobile-list.png':'image/png','screenshots/mobile-order.png':'image/png'
 };
 const json=(res,status,value)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));};
 async function readBody(req){

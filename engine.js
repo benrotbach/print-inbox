@@ -67,12 +67,12 @@ const orderIdQuestion=/(?:(?:מה|איזה|שלח(?:ו|י)?|תשלח(?:ו|י)?|�
 function orderEvidence(original,snippet,id,question){
  const token=new RegExp(`(?<![\\p{L}\\p{N}])${id}(?![\\p{L}\\p{N}]|[.,/:-]\\d)`,'u');
  if(!token.test(snippet)||!wholeNumericQuote(original,snippet))return false;
- const label=new RegExp(`(?<!\\p{L})${orderLabel.source}\\s*(?:[:#=-]\\s*)?(?:הוא\\s+)?${id}(?![\\p{L}\\p{N}]|[.,/:-]\\d)`,'u');
- return label.test(original)||(orderIdQuestion.test(question)&&new RegExp(`^(?:כן[,.]?\\s+)?#?${id}[.!]?$`,'u').test(original));
+ const label=new RegExp(`(?<!\\p{L})[ובלמשכ]{0,2}${orderLabel.source}\\s*(?:[:#=-]\\s*)?(?:הוא\\s+)?${id}(?![\\p{L}\\p{N}]|[.,/:-]\\d)`,'u');
+ return label.test(original)||(orderIdQuestion.test(question)&&new RegExp(`^(?:כן[,.]?\\s+)?#?${id}(?:[.!,;]\\s|[.!]?$)`,'u').test(original));
 }
 const correctionCue=/(?<!\p{L})(?:ו?(?:בעצם|טעיתי|טעינו|התכוונתי|התכוונו|מתקן|מתקנת|מתקנים)|(?:רק\s+)?תיקון\s+למה\s+ש(?:אמרתי|כתבתי)|במקום\s+מה\s+ש(?:אמרתי|כתבתי))(?!\p{L})/u;
 const summaryQuestion=/(?:(?:זה|הכל|הכול|הסיכום)\s+(?:נכון|מדויק|מאושר)|(?:נכון|מדויק|מאושר)\s*\?|(?:אפשר|ניתן|אפשר בבקשה)\s+לאשר\s+(?:את\s+)?(?:הסיכום|הפרטים)|(?:אתה מאשר|את מאשרת|אתם מאשרים)\s+(?:את\s+)?(?:הסיכום|הפרטים)|(?:לסיכום|סיכום|נסכם)[^?]*\?)/u;
-const affirmativeSummary=/^(?:כן|נכון|מדויק|בדיוק|מאשר(?:ת|ים)?(?:\s+את\s+(?:הסיכום|הפרטים))?|זה\s+(?:נכון|מדויק)|הכ(?:ו)?ל\s+נכון)(?:[,.!]?\s+(?:נכון|בדיוק|מאשר(?:ת|ים)?(?:\s+את\s+(?:הסיכום|הפרטים))?|זה\s+(?:נכון|מדויק)|תודה(?: רבה)?|מעולה|מצוין|אפשר\s+להתקדם|הכ(?:ו)?ל\s+נכון))*[.!]?$/u;
+const affirmativeSummary=/^(?:כן|נכון|מדויק|בדיוק|מאשר(?:ת|ים)?(?:\s+את\s+(?:הסיכום|הפרטים))?|זה\s+(?:נכון|מדויק)|הכ(?:ו)?ל\s+נכון)(?:[,.!]?\s+(?:נכון|מדויק|בדיוק|מאשר(?:ת|ים)?(?:\s+את\s+(?:הסיכום|הפרטים))?|זה\s+(?:נכון|מדויק)|תודה(?: רבה)?|מעולה|מצוין|אפשר\s+להתקדם|הכ(?:ו)?ל\s+נכון))*[.!]?$/u;
 function validateExtraction({text,input,fields:proposed,question}={}){
  const verified=empty(), ignored=[];
  const original=typeof text==='string'?normalized(text):'';

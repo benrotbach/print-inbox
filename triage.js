@@ -54,13 +54,16 @@ const simple={
 };
 const unknown={kind:'סוג לא ברור',owners:['בדיקה ידנית'],why:'לא היה בהודעה ציטוט שמספיק כדי לקבוע את סוג הפנייה, ולכן היא עוברת לאדם.',missing:['מה הלקוח צריך']};
 
+// The model sometimes quotes every detail of a change and leaves the kind empty. Those details are enough.
+const kindOf=f=>f.requestKind?.value??(f.fileChange?.value==='replacement'||f.revisionPage||f.deliveryTimeShift||(f.requestedQuantity&&['additional','reduction'].includes(f.quantityKind?.value))?'change':null);
+
 function triage({text,raw,receivedAt=null,timeZone='Asia/Jerusalem'}){
  const {fields:f,ignored}=validateExtraction({text,input:raw});
  const clock=receiptClock(receivedAt,timeZone);
  const v=k=>f[k]?.value??null;
  const facts=[],calc=[];
  const fact=(label,value,entry)=>facts.push({label,value,evidence:entry.evidence,range:span(text,entry.evidence,value)});
- const kind=v('requestKind'),change=kind==='change';
+ const kind=kindOf(f),change=kind==='change';
  const q=v('requestedQuantity'),op=v('quantityKind'),prev=v('previousQuantity');
 
  if(q!==null){
@@ -160,7 +163,7 @@ function order({name='',messages,answers={},choices={},waiting=false,closed=fals
  const merged=globalThis.PrintEngine.mergeThread(messages),f={...merged.fields};
  const clash=collisions(f,merged.conflicts),undecided=clash.filter(c=>choices[c.id]===undefined);
  for(const c of clash)if(choices[c.id]!==undefined)for(const [k,value] of Object.entries(c.options[choices[c.id]].set))f[k]={...f[k],value,updated:false};
- const v=k=>f[k]?.value??null,kind=v('requestKind'),hi=name?`היי ${name}, `:'היי, ';
+ const v=k=>f[k]?.value??null,kind=kindOf(f),hi=name?`היי ${name}, `:'היי, ';
  const source=(...keys)=>{
   const e=keys.map(k=>f[k]).find(Boolean);
   return e?{at:e.message,range:locate(messages[e.message].text,e.evidence)}:{};

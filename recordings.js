@@ -1,7 +1,7 @@
 // Written by record.mjs. Real model answers to fictional messages, unedited (empty fields left out).
 globalThis.PRINT_RECORDINGS={
  "model": "gpt-6-luna",
- "recordedAt": "2026-12-13T07:27:34.621Z",
+ "recordedAt": "2026-12-13T10:05:14.345Z",
  "items": [
   {
    "id": "damaged",
@@ -12,11 +12,11 @@ globalThis.PRINT_RECORDINGS={
     {
      "requestKind": {
       "value": "complaint",
-      "evidence": "חצי מהכרטיסים חתוכים עקום"
+      "evidence": "ההזמנה הגיעה עכשיו וחצי מהכרטיסים חתוכים עקום"
      },
      "product": {
       "value": "כרטיסים",
-      "evidence": "חצי מהכרטיסים"
+      "evidence": "הכרטיסים"
      }
     },
     {
@@ -32,15 +32,11 @@ globalThis.PRINT_RECORDINGS={
     {
      "requestKind": {
       "value": "complaint",
-      "evidence": "חצי מהכרטיסים חתוכים עקום"
+      "evidence": "ההזמנה הגיעה עכשיו וחצי מהכרטיסים חתוכים עקום"
      },
      "product": {
       "value": "כרטיסים",
-      "evidence": "חצי מהכרטיסים"
-     },
-     "relativeDate": {
-      "value": "tomorrow",
-      "evidence": "מחר בבוקר"
+      "evidence": "הכרטיסים"
      }
     }
    ]
@@ -50,7 +46,129 @@ globalThis.PRINT_RECORDINGS={
    "name": "יובל",
    "time": "10:42",
    "text": "האם אפשר להוריד 30 כוסות מההזמנה שלי של 230?",
+   "replies": [
+    {
+     "time": "10:49",
+     "text": "כן, הזמנה 4821. ובעצם תורידו 40",
+     "question": "היי יובל, קיבלנו את הבקשה להפחית 30 יחידות (כוסות), כך שיהיו 200 בסך הכול. מה מספר ההזמנה? נבדוק אם ההזמנה כבר נכנסה להדפסה, ונחזור עם תשובה לפני שמשנים משהו.",
+     "runs": [
+      {
+       "requestKind": {
+        "value": "change",
+        "evidence": "תורידו 40"
+       },
+       "requestedQuantity": {
+        "value": 40,
+        "evidence": "תורידו 40"
+       },
+       "quantityKind": {
+        "value": "reduction",
+        "evidence": "תורידו 40"
+       },
+       "orderNumber": {
+        "value": "4821",
+        "evidence": "הזמנה 4821"
+       },
+       "correctsEarlier": {
+        "value": true,
+        "evidence": "ובעצם"
+       }
+      },
+      {
+       "requestKind": {
+        "value": "change",
+        "evidence": "תורידו 40"
+       },
+       "requestedQuantity": {
+        "value": 40,
+        "evidence": "תורידו 40"
+       },
+       "quantityKind": {
+        "value": "reduction",
+        "evidence": "תורידו"
+       },
+       "orderNumber": {
+        "value": "4821",
+        "evidence": "הזמנה 4821"
+       },
+       "correctsEarlier": {
+        "value": true,
+        "evidence": "ובעצם"
+       }
+      },
+      {
+       "requestKind": {
+        "value": "change",
+        "evidence": "תורידו 40"
+       },
+       "requestedQuantity": {
+        "value": 40,
+        "evidence": "תורידו 40"
+       },
+       "quantityKind": {
+        "value": "reduction",
+        "evidence": "תורידו"
+       },
+       "orderNumber": {
+        "value": "4821",
+        "evidence": "הזמנה 4821"
+       },
+       "correctsEarlier": {
+        "value": true,
+        "evidence": "ובעֶצם תורידו 40"
+       }
+      }
+     ]
+    },
+    {
+     "time": "11:06",
+     "text": "כן, מעולה",
+     "question": "היי יובל, בדקנו, ואפשר לשנות. לסיכום, בהזמנה 4821: להפחית 40 יחידות (כוסות), כך שיהיו 190 בסך הכול. זה נכון?",
+     "runs": [
+      {
+       "confirmsSummary": {
+        "value": true,
+        "evidence": "כן, מעולה"
+       }
+      },
+      {
+       "confirmsSummary": {
+        "value": true,
+        "evidence": "כן, מעולה"
+       }
+      },
+      {
+       "confirmsSummary": {
+        "value": true,
+        "evidence": "כן, מעולה"
+       }
+      }
+     ]
+    }
+   ],
    "runs": [
+    {
+     "requestKind": {
+      "value": "change",
+      "evidence": "האם אפשר להוריד"
+     },
+     "product": {
+      "value": "כוסות",
+      "evidence": "כוסות"
+     },
+     "previousQuantity": {
+      "value": 230,
+      "evidence": "של 230"
+     },
+     "requestedQuantity": {
+      "value": 30,
+      "evidence": "להוריד 30 כוסות"
+     },
+     "quantityKind": {
+      "value": "reduction",
+      "evidence": "להוריד 30 כוסות"
+     }
+    },
     {
      "requestKind": {
       "value": "change",
@@ -76,29 +194,7 @@ globalThis.PRINT_RECORDINGS={
     {
      "requestKind": {
       "value": "change",
-      "evidence": "האם אפשר להוריד 30 כוסות"
-     },
-     "product": {
-      "value": "כוס",
-      "evidence": "30 כוסות"
-     },
-     "previousQuantity": {
-      "value": 230,
-      "evidence": "של 230"
-     },
-     "requestedQuantity": {
-      "value": 30,
-      "evidence": "להוריד 30 כוסות"
-     },
-     "quantityKind": {
-      "value": "reduction",
-      "evidence": "להוריד 30 כוסות"
-     }
-    },
-    {
-     "requestKind": {
-      "value": "change",
-      "evidence": "האם אפשר להוריד 30 כוסות"
+      "evidence": "האם אפשר להוריד"
      },
      "product": {
       "value": "כוסות",
@@ -124,15 +220,115 @@ globalThis.PRINT_RECORDINGS={
    "name": "נועם",
    "time": "10:37",
    "text": "היי יש טעות בטלפון בעמוד 3 של החוברת, אשלח קובץ מתוקן. ותוסיפו עוד 50 עותקים",
+   "replies": [
+    {
+     "time": "10:44",
+     "text": "הזמנה 4790, הקובץ המתוקן אצלכם במייל. ותוסיפו עוד 20 עותקים",
+     "question": "היי נועם, קיבלנו את הבקשה להוסיף 50 יחידות (חוברת) ולתקן את עמוד 3. מה מספר ההזמנה? אפשר לשלוח לנו קובץ סופי מעודכן? נבדוק אם ההזמנה כבר נכנסה להדפסה ואם הקובץ הקודם כבר ירד לדפוס, ונחזור עם תשובה לפני שמשנים משהו.",
+     "runs": [
+      {
+       "requestKind": {
+        "value": "change",
+        "evidence": "ותוסיפו עוד 20 עותקים"
+       },
+       "requestedQuantity": {
+        "value": 20,
+        "evidence": "עוד 20 עותקים"
+       },
+       "quantityKind": {
+        "value": "additional",
+        "evidence": "תוסיפו עוד 20 עותקים"
+       },
+       "fileChange": {
+        "value": "replacement",
+        "evidence": "הקובץ המתוקן אצלכם במייל"
+       },
+       "orderNumber": {
+        "value": "4790",
+        "evidence": "הזמנה 4790"
+       }
+      },
+      {
+       "requestKind": {
+        "value": "change",
+        "evidence": "ותוסיפו עוד 20 עותקים"
+       },
+       "requestedQuantity": {
+        "value": 20,
+        "evidence": "עוד 20 עותקים"
+       },
+       "quantityKind": {
+        "value": "additional",
+        "evidence": "תוסיפו עוד"
+       },
+       "fileChange": {
+        "value": "replacement",
+        "evidence": "הקובץ המתוקן"
+       },
+       "orderNumber": {
+        "value": "4790",
+        "evidence": "הזמנה 4790"
+       }
+      },
+      {
+       "requestKind": {
+        "value": "change",
+        "evidence": "ותוסיפו עוד 20 עותקים"
+       },
+       "requestedQuantity": {
+        "value": 20,
+        "evidence": "עוד 20 עותקים"
+       },
+       "quantityKind": {
+        "value": "additional",
+        "evidence": "ותוסיפו עוד"
+       },
+       "fileChange": {
+        "value": "replacement",
+        "evidence": "הקובץ המתוקן אצלכם במייל"
+       },
+       "orderNumber": {
+        "value": "4790",
+        "evidence": "הזמנה 4790"
+       }
+      }
+     ]
+    },
+    {
+     "time": "11:15",
+     "text": "כן, נכון",
+     "question": "היי נועם, בדקנו, ואפשר לשנות. לסיכום, בהזמנה 4790: להוסיף 70 יחידות (חוברת) ולתקן את עמוד 3. זה נכון?",
+     "runs": [
+      {
+       "confirmsSummary": {
+        "value": true,
+        "evidence": "כן, נכון"
+       }
+      },
+      {
+       "confirmsSummary": {
+        "value": true,
+        "evidence": "כן, נכון"
+       }
+      },
+      {
+       "confirmsSummary": {
+        "value": true,
+        "evidence": "כן, נכון"
+       }
+      }
+     ]
+    }
+   ],
    "runs": [
     {
      "requestKind": {
       "value": "change",
-      "evidence": "תוסיפו עוד 50 עותקים"
+      "evidence": "יש טעות בטלפון בעמוד 3 של החוברת"
      },
      "product": {
       "value": "חוברת",
-      "evidence": "בעמוד 3 של החוברת"
+      "evidence": "של החוברת"
      },
      "requestedQuantity": {
       "value": 50,
@@ -158,11 +354,11 @@ globalThis.PRINT_RECORDINGS={
     {
      "requestKind": {
       "value": "change",
-      "evidence": "תוסיפו עוד 50 עותקים"
+      "evidence": "ותוסיפו עוד 50 עותקים"
      },
      "product": {
       "value": "חוברת",
-      "evidence": "של החוברת"
+      "evidence": "בעמוד 3 של החוברת"
      },
      "requestedQuantity": {
       "value": 50,
@@ -170,7 +366,7 @@ globalThis.PRINT_RECORDINGS={
      },
      "quantityKind": {
       "value": "additional",
-      "evidence": "תוסיפו עוד 50 עותקים"
+      "evidence": "ותוסיפו עוד 50 עותקים"
      },
      "revisionPage": {
       "value": 3,
@@ -222,6 +418,58 @@ globalThis.PRINT_RECORDINGS={
    "name": "מאיה",
    "time": "10:30",
    "text": "אני רוצה לשנות גרפיקה להזמנה שלי האם זה אפשרי, זה אושר לפני שעה",
+   "replies": [
+    {
+     "time": "10:38",
+     "text": "4802",
+     "question": "היי מאיה, קיבלנו את הבקשה לעדכן את הקובץ. מה מספר ההזמנה? אפשר לשלוח לנו קובץ סופי מעודכן? נבדוק אם הקובץ הקודם כבר ירד לדפוס, ונחזור עם תשובה לפני שמשנים משהו.",
+     "runs": [
+      {
+       "orderNumber": {
+        "value": "4802",
+        "evidence": "4802"
+       }
+      },
+      {
+       "orderNumber": {
+        "value": "4802",
+        "evidence": "4802"
+       }
+      },
+      {
+       "orderNumber": {
+        "value": "4802",
+        "evidence": "4802"
+       }
+      }
+     ]
+    },
+    {
+     "time": "10:57",
+     "text": "כן, אפשר להתקדם",
+     "question": "היי מאיה, בדקנו, ואפשר לשנות. לסיכום, בהזמנה 4802: להדפיס לפי הקובץ החדש. זה נכון?",
+     "runs": [
+      {
+       "confirmsSummary": {
+        "value": true,
+        "evidence": "כן"
+       }
+      },
+      {
+       "confirmsSummary": {
+        "value": true,
+        "evidence": "כן"
+       }
+      },
+      {
+       "confirmsSummary": {
+        "value": true,
+        "evidence": "כן"
+       }
+      }
+     ]
+    }
+   ],
    "runs": [
     {
      "requestKind": {
@@ -236,7 +484,7 @@ globalThis.PRINT_RECORDINGS={
     {
      "requestKind": {
       "value": "change",
-      "evidence": "אני רוצה לשנות גרפיקה"
+      "evidence": "אני רוצה לשנות גרפיקה להזמנה שלי"
      },
      "fileChange": {
       "value": "replacement",
@@ -264,6 +512,90 @@ globalThis.PRINT_RECORDINGS={
    "name": "אורי",
    "time": "10:12",
    "text": "אני רוצה להוסיף להזמנה של עטים שכבר אושרה גם מחברות זה אפשרי?",
+   "replies": [
+    {
+     "time": "10:20",
+     "text": "הזמנה 5120. צריך 80 מחברות",
+     "question": "היי אורי, קיבלנו את הבקשה להוסיף מחברות להזמנה. מה מספר ההזמנה? כמה מחברות צריך, ובאיזה גודל? נבדוק זמינות ומחיר למוצר הנוסף, ונחזור עם תשובה לפני שמשנים משהו.",
+     "runs": [
+      {
+       "requestKind": {
+        "value": "change",
+        "evidence": "צריך 80 מחברות"
+       },
+       "additionalProduct": {
+        "value": "מחברות",
+        "evidence": "80 מחברות"
+       },
+       "additionalProductQuantity": {
+        "value": 80,
+        "evidence": "80 מחברות"
+       },
+       "orderNumber": {
+        "value": "5120",
+        "evidence": "הזמנה 5120"
+       }
+      },
+      {
+       "requestKind": {
+        "value": "change",
+        "evidence": "צריך 80 מחברות"
+       },
+       "additionalProduct": {
+        "value": "מחברות",
+        "evidence": "80 מחברות"
+       },
+       "additionalProductQuantity": {
+        "value": 80,
+        "evidence": "80"
+       },
+       "orderNumber": {
+        "value": "5120",
+        "evidence": "הזמנה 5120"
+       }
+      },
+      {
+       "additionalProduct": {
+        "value": "מחברות",
+        "evidence": "צריך 80 מחברות"
+       },
+       "additionalProductQuantity": {
+        "value": 80,
+        "evidence": "צריך 80 מחברות"
+       },
+       "orderNumber": {
+        "value": "5120",
+        "evidence": "הזמנה 5120"
+       }
+      }
+     ]
+    },
+    {
+     "time": "10:52",
+     "text": "כן, תודה",
+     "question": "היי אורי, בדקנו, ואפשר לשנות. לסיכום, בהזמנה 5120: להוסיף 80 מחברות. זה נכון?",
+     "runs": [
+      {
+       "confirmsSummary": {
+        "value": true,
+        "evidence": "כן"
+       }
+      },
+      {
+       "confirmsSummary": {
+        "value": true,
+        "evidence": "כן"
+       }
+      },
+      {
+       "confirmsSummary": {
+        "value": true,
+        "evidence": "כן"
+       }
+      }
+     ]
+    }
+   ],
    "runs": [
     {
      "requestKind": {
@@ -272,7 +604,7 @@ globalThis.PRINT_RECORDINGS={
      },
      "product": {
       "value": "עטים",
-      "evidence": "הזמנה של עטים"
+      "evidence": "להזמנה של עטים שכבר אושרה"
      },
      "additionalProduct": {
       "value": "מחברות",
@@ -314,6 +646,58 @@ globalThis.PRINT_RECORDINGS={
    "name": "רוני",
    "time": "09:58",
    "text": "האם אפשר להקדים את שעת האספקה בשעתיים?",
+   "replies": [
+    {
+     "time": "10:03",
+     "text": "מספר ההזמנה הוא 4777",
+     "question": "היי רוני, קיבלנו את הבקשה להקדים את המסירה בשעתיים. מה מספר ההזמנה? נבדוק מול המשלוחים, ונחזור עם תשובה לפני שמשנים משהו.",
+     "runs": [
+      {
+       "orderNumber": {
+        "value": "4777",
+        "evidence": "מספר ההזמנה הוא 4777"
+       }
+      },
+      {
+       "orderNumber": {
+        "value": "4777",
+        "evidence": "מספר ההזמנה הוא 4777"
+       }
+      },
+      {
+       "orderNumber": {
+        "value": "4777",
+        "evidence": "מספר ההזמנה הוא 4777"
+       }
+      }
+     ]
+    },
+    {
+     "time": "10:25",
+     "text": "כן, מצוין",
+     "question": "היי רוני, בדקנו, ואפשר לשנות. לסיכום, בהזמנה 4777: להקדים את המסירה בשעתיים. זה נכון?",
+     "runs": [
+      {
+       "confirmsSummary": {
+        "value": true,
+        "evidence": "כן, מצוין"
+       }
+      },
+      {
+       "confirmsSummary": {
+        "value": true,
+        "evidence": "כן, מצוין"
+       }
+      },
+      {
+       "confirmsSummary": {
+        "value": true,
+        "evidence": "כן, מצוין"
+       }
+      }
+     ]
+    }
+   ],
    "runs": [
     {
      "requestKind": {
@@ -331,7 +715,7 @@ globalThis.PRINT_RECORDINGS={
     {
      "requestKind": {
       "value": "change",
-      "evidence": "האם אפשר להקדים"
+      "evidence": "האם אפשר להקדים את שעת האספקה בשעתיים?"
      },
      "deliveryTimeShift": {
       "value": {
@@ -361,6 +745,33 @@ globalThis.PRINT_RECORDINGS={
    "name": "שקד",
    "time": "09:40",
    "text": "מתי ההזמנה שלי תהיה מוכנה?",
+   "replies": [
+    {
+     "time": "09:47",
+     "text": "הזמנה 4815",
+     "question": "היי שקד, נבדוק ונעדכן. מה מספר ההזמנה?",
+     "runs": [
+      {
+       "orderNumber": {
+        "value": "4815",
+        "evidence": "הזמנה 4815"
+       }
+      },
+      {
+       "orderNumber": {
+        "value": "4815",
+        "evidence": "הזמנה 4815"
+       }
+      },
+      {
+       "orderNumber": {
+        "value": "4815",
+        "evidence": "הזמנה 4815"
+       }
+      }
+     ]
+    }
+   ],
    "runs": [
     {
      "requestKind": {
@@ -391,7 +802,7 @@ globalThis.PRINT_RECORDINGS={
     {
      "requestKind": {
       "value": "price_question",
-      "evidence": "מה המחיר"
+      "evidence": "אם כן מה המחיר"
      },
      "product": {
       "value": "קאפה",
@@ -405,7 +816,7 @@ globalThis.PRINT_RECORDINGS={
      },
      "product": {
       "value": "קאפה",
-      "evidence": "קאפות"
+      "evidence": "על קאפות"
      }
     },
     {
@@ -463,7 +874,7 @@ globalThis.PRINT_RECORDINGS={
       "evidence": "יש לכם?"
      },
      "product": {
-      "value": "דגלים",
+      "value": "דגלים של רומניה",
       "evidence": "דגלים של רומניה"
      }
     }
@@ -502,7 +913,7 @@ globalThis.PRINT_RECORDINGS={
      },
      "product": {
       "value": "סכין",
-      "evidence": "לחרוט על סכין"
+      "evidence": "על סכין"
      }
     }
    ]

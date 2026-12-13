@@ -96,7 +96,7 @@ test('פריט נפרד עובר למכירות בלי לעדכן את כמות 
 test('השרת מגיש רק את נכסי מקרה הבוחן המורשים ובסוג התוכן הנכון',async()=>{
  const app=await startServer({provider:async()=>{throw Error('Unexpected model call');}});
  try{
-  for(const [path,type] of [['case-study.html','text/html; charset=utf-8'],['fonts/rubik-hebrew.woff2','font/woff2'],['fonts/rubik-latin.woff2','font/woff2'],...['desktop','mixed','mobile-list','mobile-urgent'].map(name=>[`screenshots/${name}.png`,'image/png'])]){
+  for(const [path,type] of [['case-study.html','text/html; charset=utf-8'],['fonts/rubik-hebrew.woff2','font/woff2'],['fonts/rubik-latin.woff2','font/woff2'],...['desktop','mixed','mobile-list','mobile-order'].map(name=>[`screenshots/${name}.png`,'image/png'])]){
    const res=await fetch(`${app.url}/${path}`);
    assert.equal(res.status,200,path);assert.equal(res.headers.get('content-type'),type,path);
    const body=Buffer.from(await res.arrayBuffer());assert.ok(body.length>0,path);
@@ -155,4 +155,16 @@ test('סטטוס: קודם מספר ההזמנה, אחר כך ההפקה, ואז
  messages.push({question:ask.next.text,text:'4815',raw:{orderNumber:e('4815','4815')}});
  assert.equal(order({messages}).next.type,'check');
  const o=order({messages,answers:{state:0}});assert.equal(o.next.what,'answer');assert.match(o.next.text,/4815 מוכנה/);
+});
+test('מספר הזמנה: תשובה שממשיכה אחרי המספר, ותחילית צמודה',()=>{
+ const get=(text,id,question)=>order({messages:[{text,question,raw:{orderNumber:e(id,id)}}]}).fields.orderNumber?.value??null,ask='מה מספר ההזמנה?';
+ assert.equal(get('1904. טעיתי, צריך להוסיף 35','1904',ask),'1904');assert.equal(get('1904. טעיתי, צריך להוסיף 35','1904'),null);assert.equal(get('1904. טעיתי, צריך להוסיף 35','35',ask),null);
+ assert.equal(get('תורידו 15 חולצות מהזמנה 2208','2208'),'2208');assert.equal(get('תורידו 15 חולצות מהזמנה 2208','15'),null);
+ assert.equal(get('1904.5','1904',ask),null);assert.equal(get('הטלפון שלי 0500000000','0500000000',ask),null);
+});
+test('פרטים של שינוי בלי סוג פנייה: עדיין שינוי, ובלי פרטים עדיין בדיקה ידנית',()=>{
+ const text='יש טעות בשם בעמוד 2 של התפריט',raw={revisionPage:e(2,'בעמוד 2'),product:e('תפריט','של התפריט')};
+ assert.deepEqual(triage({text,raw}).owners,['גרפיקה']);assert.equal(order({messages:[{text,raw}]}).mode,'order');
+ assert.equal(order({messages:[{text,raw:{product:raw.product}}]}).mode,'manual');
+ assert.ok(order({messages:[{text,raw:{...raw,requestKind:e('complaint','יש טעות')}}]}).urgent);
 });
