@@ -4,7 +4,7 @@
 
 ![תיבת הפניות](screenshots/desktop.png)
 
-[סיפור הפרויקט](case-study.html)
+[על הפרויקט](case-study.html)
 
 ## איך זה עובד
 1. **המודל מצטט.** לכל פרט הוא מביא מילים מתוך ההודעה (`instructions.txt`, `server.mjs`).
