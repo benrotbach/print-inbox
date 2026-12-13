@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>תיבת פניות לדפוס</title>
-<meta name="claude:search" content="Demo of a Hebrew inbox for a print shop. Fictional WhatsApp messages are sorted by type and handler from recorded AI model answers. Opening one shows the original message, the extracted details, what is missing and a reply draft; clicking a detail highlights the words it came from. Light rounded layout with a cyan message panel.">
-<meta name="description" content="תיבת פניות לבתי דפוס: קוראת הודעות של לקוחות, מנתבת כל אחת למי שמטפל בה ומכינה תשובה לאישור.">
+<meta name="claude:search" content="Demo of a Hebrew tool for print shops. Fictional WhatsApp conversations about open orders, read from recorded AI model answers. Each order shows the chat, a checklist of what is closed and still open before printing, and the next step for a person to approve. Light rounded layout with a cyan header.">
+<meta name="description" content="סוגר עם הלקוח את כל מה שפתוח בהזמנה, לפני שמדפיסים: קורא את ההודעות, מראה מה חסר ומכין תשובה לאישור של אדם.">
 <meta property="og:title" content="לפני שיורד לדפוס">
-<meta property="og:description" content="תיבת פניות לבתי דפוס: קוראת הודעות של לקוחות, מנתבת כל אחת למי שמטפל בה ומכינה תשובה לאישור.">
+<meta property="og:description" content="סוגר עם הלקוח את כל מה שפתוח בהזמנה, לפני שמדפיסים: קורא את ההודעות, מראה מה חסר ומכין תשובה לאישור של אדם.">
 <meta property="og:image" content="https://benrotbach.github.io/print-inbox/screenshots/desktop.png">
 <meta property="og:url" content="https://benrotbach.github.io/print-inbox/">
 <meta name="twitter:card" content="summary_large_image">
@@ -49,55 +49,64 @@ main{display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:20
 .kind{font-size:14px;color:var(--soft)}
 [aria-current=true] .kind{color:inherit}
 .hot{background:light-dark(#c9006b,#ff6fb5);color:light-dark(#fff,#0b0d0e);padding:1px 9px;border-radius:10px;margin-inline-end:6px;font-weight:500}
-.done .say,.done b{opacity:.6;text-decoration:line-through}
+#list h2{font-size:14px;font-weight:500;color:var(--soft);padding:12px 14px 4px}
+#list li:first-child h2{padding-top:8px}
+.done .say,.done b{opacity:.65}
 
-#wrap{position:sticky;top:20px}
-#sheet{background:var(--sheet);border-radius:26px;padding:10px}
-#hero{background:var(--cyan);color:var(--key);border-radius:18px;padding:clamp(18px,2.4vw,32px)}
+#wrap{position:sticky;top:20px;container-type:inline-size}
 #back{display:none}
-.meta{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;font-size:15px}
+#sheet{background:var(--sheet);border-radius:26px;padding:10px}
+#hero{background:var(--cyan);color:var(--key);border-radius:18px;padding:clamp(16px,2.2vw,28px)}
+.meta{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:center;font-size:15px}
 .meta h2{font-size:16px;font-weight:600}
 #moveL{margin-inline-start:auto;display:flex;align-items:center;gap:8px}
 select{font:inherit;font-size:16px;color:var(--key);background:rgb(255 255 255/.45);border:0;border-radius:22px;min-height:44px;padding:0 14px}
 select option{background:#fff;color:#0e1417}
-#msg{font-size:clamp(24px,2.9vw,38px);font-weight:500;line-height:1.42;letter-spacing:-.01em;margin-top:14px;text-wrap:balance}
+#title{font-size:clamp(27px,3.4vw,44px);font-weight:500;line-height:1.2;letter-spacing:-.01em;margin-top:6px;text-wrap:balance}
+#title:focus{outline:0}
 
-.cols,#reply{padding:26px clamp(8px,2.4vw,32px) 0}
-#reply{padding-bottom:24px}
-.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:26px 36px}
-h3{font-size:18px;font-weight:600;line-height:1.3;margin-bottom:10px}
-#facts{display:grid;gap:6px}
-#facts button,#facts .calc{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:10px;width:100%;text-align:start;align-items:baseline;border:0;border-radius:12px;background:var(--fill);padding:10px 14px}
-#facts .calc{background:none;box-shadow:inset 0 0 0 1px var(--line)}
-#facts button[aria-pressed=true]{background:var(--yel);color:var(--key)}
-#facts span{color:var(--soft);font-size:15px}
-#facts button[aria-pressed=true] span{color:inherit}
-#facts strong{font-weight:500}
-small{font-size:14px;color:var(--soft)}
-#miss{margin:0;padding:0;list-style:none}
-#miss li{padding:10px 0;padding-inline-start:26px;position:relative}
-#miss li::before{content:"";position:absolute;inset-inline-start:2px;top:16px;width:12px;height:12px;border-radius:50%;border:2.5px solid var(--mag)}
-textarea{display:block;width:100%;min-height:104px;padding:13px 16px;border:1px solid transparent;background:var(--fill);border-radius:14px;resize:vertical;line-height:1.55}
-textarea[readonly]{background:none;border-color:var(--line)}
-.act{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:14px}
-.go{background:var(--ink);color:var(--sheet);border:0;border-radius:24px;padding:10px 26px;font-weight:500}
-.undo{background:var(--fill);border:0;border-radius:24px;padding:10px 20px}
-#note,#state{font-size:15px;color:var(--soft);max-width:60ch}
+#body{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"talk order" "reply order";grid-template-rows:auto 1fr;gap:26px 34px;padding:24px clamp(8px,2vw,28px)}
+#talk{grid-area:talk}#order{grid-area:order}#reply{grid-area:reply}
+h3{font-size:18px;font-weight:600;line-height:1.3;margin-bottom:12px}
+#msgs,#rows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#msgs li{max-width:90%;width:fit-content;padding:10px 16px 11px;border-radius:18px;white-space:pre-line;overflow-wrap:anywhere}
+#msgs small{display:block;font-size:13px;margin-bottom:1px}
+#msgs .in{background:color-mix(in srgb,var(--cyan) 22%,var(--sheet));border-start-start-radius:5px}
+#msgs .in small{color:inherit}
+#msgs .in p{font-size:19px;font-weight:500;line-height:1.45}
+#msgs .out{background:var(--fill);justify-self:end;border-end-end-radius:5px}
+#msgs .typing{color:var(--soft);padding-block:4px}
+mark{background:var(--yel);color:var(--key);border-radius:6px;padding:1px 3px;margin-inline:-1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#rows{gap:6px}
+#rows button,#rows .row{display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 12px;width:100%;text-align:start;border:0;border-radius:14px;background:var(--fill);padding:11px 14px;align-items:start}
+#rows button[aria-pressed=true]{background:var(--yel);color:var(--key)}
+#rows i{width:18px;height:18px;border-radius:50%;margin-top:3px;display:block;border:2.5px solid var(--mag)}
+#rows .ok i{border:0;background:light-dark(#0e1417,#1a7fa5) url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" fill="none" stroke="%23fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9.4l2.7 2.6L13 6.4"/></svg>')}
+#rows span{font-size:15px;color:var(--soft);display:block}
+#rows strong{font-weight:500;display:block;overflow-wrap:anywhere}
+#rows button[aria-pressed=true] span{color:inherit}
+small,#hint{font-size:14px;color:var(--soft)}
+#hint{margin-top:10px}
+textarea{display:block;width:100%;min-height:104px;padding:13px 16px;border:1px solid transparent;background:var(--fill);border-radius:14px;resize:vertical;line-height:1.55;font-size:16px}
+.act{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin-top:14px}
+.go,.alt{border:0;border-radius:24px;padding:10px 24px}
+.go{background:var(--ink);color:var(--sheet);font-weight:500}
+.alt{background:var(--fill)}
+.quiet{border:0;background:none;color:var(--soft);padding:0 4px;text-decoration:underline;text-underline-offset:4px;font-size:15px}
+#say{color:var(--soft);font-size:15px;max-width:60ch}
+#liveL{display:block;font-size:14px;color:var(--soft);margin:14px 0 8px}
 
 #add{background:var(--sheet);border-radius:20px;padding:14px;margin-bottom:12px}
 #add label{display:block;font-size:14px;color:var(--soft);margin-bottom:8px}
 #add textarea{min-height:76px}
-#proof{margin:0 clamp(8px,2.4vw,32px);padding:6px 0 18px;border-top:1px solid var(--line)}
+#proof{margin:0 clamp(8px,2vw,28px);padding:6px 0 14px;border-top:1px solid var(--line)}
 summary{cursor:pointer;font-weight:500;padding:12px 0}
 #proof ol{margin:0 0 14px;padding-inline-start:22px;max-width:62ch}
 #proof li{margin-bottom:6px}#proof b{font-weight:600}
 #runs{font-size:15px;color:var(--soft);margin-bottom:10px}
-pre{margin:0;overflow-x:auto;background:var(--fill);border-radius:14px;padding:14px;font:13px/1.6 Consolas,Menlo,monospace}
-.seg{cursor:pointer;text-decoration:underline 3px rgb(14 20 23/.3);text-underline-offset:7px}
-.seg.on{background:var(--yel);padding:2px 0;text-decoration:none;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.seg.a{border-start-start-radius:7px;border-end-start-radius:7px;}.seg.z{border-start-end-radius:7px;border-end-end-radius:7px}
+pre{margin:0;max-height:420px;overflow:auto;background:var(--fill);border-radius:14px;padding:14px;font:13px/1.6 Consolas,Menlo,monospace}
 
-@media(max-width:1020px){.cols{grid-template-columns:minmax(0,1fr)}}
+@container(max-width:680px){#body{grid-template-columns:minmax(0,1fr);grid-template-areas:"order" "talk" "reply";grid-template-rows:none}#msgs li{max-width:94%}}
 @media(max-width:760px){
  main{display:block;padding-inline:12px}
  header{padding:16px 16px 14px}
@@ -105,9 +114,10 @@ pre{margin:0;overflow-x:auto;background:var(--fill);border-radius:14px;padding:1
  body:not(.open) #wrap,body.open #inbox{display:none}
  #wrap{position:static}
  #back{display:block;border:0;background:var(--sheet);border-radius:22px;padding:0 16px;font-weight:500;margin-bottom:12px}
- textarea{min-height:156px}
+ #moveL{margin-inline-start:0}
+ #draft{min-height:180px}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:no-preference){#msgs li.new{animation:in .35s ease-out}@keyframes in{from{opacity:0;transform:translateY(10px)}}}
 </style>
 </head>
 <body>
@@ -115,27 +125,28 @@ pre{margin:0;overflow-x:auto;background:var(--fill);border-radius:14px;padding:1
 <main>
  <section id="inbox" aria-label="פניות">
   <div id="filters" role="group" aria-label="סינון לפי מי מטפל"></div>
-  <form id="add" hidden><label for="fresh">הודעה חדשה לבדיקה, רק טקסט בדוי. היא נשלחת ל־OpenAI.</label><textarea id="fresh" maxlength="6000" required></textarea><div class="act"><button class="go" id="send">לבדוק עם המודל</button><span id="sent" role="status"></span></div></form>
+  <form id="add" hidden><label for="fresh">הודעה ראשונה של לקוח, רק טקסט בדוי. היא נשלחת ל־OpenAI.</label><textarea id="fresh" maxlength="6000" required></textarea><div class="act"><button class="go" id="send">לבדוק עם המודל</button><span id="sent" role="status"></span></div></form>
   <ul id="list"></ul>
  </section>
- <section id="wrap" aria-label="הפנייה הפתוחה">
-  <button id="back" type="button">חזרה לכל הפניות</button>
+ <section id="wrap" aria-label="ההזמנה הפתוחה">
+  <button id="back" type="button">חזרה לכל ההזמנות</button>
   <article id="sheet">
    <div id="hero"><div class="meta"><h2 id="who"></h2><span id="kind"></span><span id="owner"></span><label id="moveL">להעביר אל <select id="move"></select></label></div>
-   <p id="msg"></p></div>
-   <div class="cols">
-    <section><h3>מה כתוב בהודעה</h3><div id="facts"></div></section>
-    <section><h3 id="missT">מה צריך לברר</h3><ul id="miss"></ul></section>
+   <h2 id="title" aria-live="polite" tabindex="-1"></h2></div>
+   <div id="body">
+    <section id="order"><h3 id="rowsT"></h3><ul id="rows"></ul><p id="hint">לחיצה על פרט שהגיע מהלקוח מסמנת איפה הוא נכתב.</p></section>
+    <section id="talk"><h3 id="talkT"></h3><ul id="msgs"></ul></section>
+    <section id="reply">
+     <h3 id="replyT"></h3>
+     <p id="say"></p>
+     <textarea id="draft" aria-labelledby="replyT"></textarea>
+     <div id="live"><label id="liveL" for="answer">תשובה של הלקוח, רק טקסט בדוי. היא נשלחת ל־OpenAI.</label><textarea id="answer" maxlength="6000"></textarea></div>
+     <div class="act" id="act"></div>
+    </section>
    </div>
-   <section id="reply">
-    <h3 id="replyT"></h3>
-    <textarea id="draft" aria-labelledby="replyT"></textarea>
-    <p id="note"></p>
-    <div class="act"><button class="go" id="go" type="button"></button><button class="undo" id="undo" type="button">ביטול</button><span id="state" role="status"></span></div>
-   </section>
    <details id="proof"><summary>איך המערכת הגיעה לזה</summary>
-    <ol><li><b>המודל מצטט.</b> לכל פרט הוא חייב להביא מילים מתוך ההודעה.</li><li><b>הבדיקה משווה.</b> ציטוט שלא נמצא בהודעה, או שלא מתאים למספר, נדחה.</li><li><b>כללים קבועים מחליטים.</b> הם קובעים מי מטפל, מה חסר ומה כתוב בטיוטה. המודל לא מאשר ייצור ולא כותב ללקוח.</li></ol>
-    <p id="runs"></p><pre id="raw" dir="ltr" tabindex="0" aria-label="תשובת המודל"></pre></details>
+    <ol><li><b>המודל מצטט.</b> לכל פרט הוא חייב להביא מילים מתוך הודעה של הלקוח.</li><li><b>הבדיקה משווה.</b> ציטוט שלא נמצא בהודעה, או שלא מתאים למספר, נדחה.</li><li><b>כללים קבועים מחליטים.</b> הם מחברים את ההודעות להזמנה אחת וקובעים מה חסר ומה השלב הבא. כשיש שתי תשובות שונות, אדם בוחר. המודל לא מאשר ייצור ולא כותב ללקוח.</li></ol>
+    <p id="runs"></p><pre id="raw" dir="ltr" tabindex="0" aria-label="תשובות המודל"></pre></details>
   </article>
  </section>
 </main>
@@ -147,83 +158,146 @@ pre{margin:0;overflow-x:auto;background:var(--fill);border-radius:14px;padding:1
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const R=globalThis.PRINT_RECORDINGS??{items:[]};
-const {triage}=PrintTriage;
-const make=(m,model)=>{const c=triage({text:m.text,raw:m.runs[0],receivedAt:m.receivedAt??null});return {...m,c,draft:c.draft,model}};
-const items=R.items.map(m=>make(m,R.model));
-items.sort((a,b)=>b.c.urgent-a.c.urgent);
-let cur=Math.max(0,items.findIndex(x=>x.id==='reduce')),act=0,flt='';
+const {order}=PrintTriage;
 const TEAMS=['מכירות','שירות','הפקה','גרפיקה'];
 const phone=matchMedia('(max-width:760px)');
-$('about').textContent=R.recordedAt?`הודעות לדוגמה, עם תשובות אמיתיות של ${R.model} שהוקלטו מראש`:'עדיין אין הקלטות של המודל';
+const later=(t,m)=>{const [h,n]=t.split(':').map(Number),s=h*60+n+m;return `${String(Math.floor(s/60)%24).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`};
+const said=(m,question)=>({in:true,time:m.time,text:m.text,raw:m.runs[0],runs:m.runs,receivedAt:m.receivedAt??null,question});
 
+// x.log is the whole chat. Everything on screen is worked out again from it after each step.
+const fresh=x=>{clearTimeout(x.timer);Object.assign(x,{log:[said(x.first)],used:0,answers:{},choices:{},waiting:false,closed:false,typing:false,draft:null,moved:null,sel:null,summed:false});work(x)};
+const work=x=>{
+ x.o=order({name:x.name,messages:x.log.filter(m=>m.in),answers:x.answers,choices:x.choices,waiting:x.waiting,closed:x.closed});
+ x.owners=x.moved??x.o.owners;x.draft=x.o.next.type==='draft'?x.o.next.text:null;
+ if(!x.o.rows.some(r=>r.id===x.sel&&r.range))x.sel=x.o.rows.find(r=>r.range)?.id??null;
+};
+const make=(m,live)=>{const x={id:m.id,name:m.name,first:m,replies:m.replies??[],live};fresh(x);return x};
+const items=R.items.map(m=>make(m));
+const rank=x=>x.o.urgent?0:x.o.mode==='sales'?2:1;
+items.sort((a,b)=>rank(a)-rank(b));
+let cur=Math.max(0,items.findIndex(x=>x.id==='reduce')),flt='',ready=false;
+$('about').textContent=R.recordedAt?`שיחות לדוגמה, עם תשובות אמיתיות של ${R.model} שהוקלטו מראש`:'עדיין אין הקלטות של המודל';
+
+const status=x=>x.closed?'סגור':x.o.mode==='sales'?x.o.kind:x.o.mode==='order'||x.o.mode==='status'?`${x.o.kind} · ${x.o.left?x.o.left===1?'נשאר דבר אחד':x.o.left===2?'נשארו שניים':`נשארו ${x.o.left}`:'הכול סגור'}`:x.o.kind;
 const draw=()=>{
- const left=items.filter(x=>!x.done).length,owners=['',...new Set(items.flatMap(x=>x.c.owners))];
- $('sum').textContent=!left?'כל הפניות טופלו':left===1?'פנייה אחת מחכה לטיפול':`${left} פניות מחכות לטיפול`;
- $('filters').innerHTML=owners.map(o=>`<button type="button" data-o="${esc(o)}" aria-pressed="${o===flt}">${o?esc(o):'הכול'} ${items.filter(x=>!o||x.c.owners.includes(o)).length}</button>`).join('');
- $('list').innerHTML=items.map((x,i)=>flt&&!x.c.owners.includes(flt)?'':`<li><button type="button" data-i="${i}" class="${x.done?'done':''}" aria-current="${i===cur}"><span class="top"><b>${esc(x.name)}</b><span>${esc(x.time)}</span></span><span class="say">${esc(x.text)}</span><span class="kind">${x.c.urgent?'<span class="hot">דחוף</span>':''}${esc(x.c.kind)}${x.done?' · טופל':''}</span></button></li>`).join('');
+ const left=items.filter(x=>!x.closed&&x.o.mode!=='sales').length,owners=['',...new Set(items.flatMap(x=>x.owners))];
+ $('sum').textContent=!left?'אין הזמנות שמחכות':left===1?'הזמנה אחת מחכה לסגירה':`${left} פניות על הזמנות פתוחות`;
+ $('filters').innerHTML=owners.map(o=>`<button type="button" data-o="${esc(o)}" aria-pressed="${o===flt}">${o?esc(o):'הכול'} ${items.filter(x=>!o||x.owners.includes(o)).length}</button>`).join('');
+ let sales=null;
+ $('list').innerHTML=items.map((x,i)=>{
+  if(flt&&!x.owners.includes(flt))return '';
+  const is=x.o.mode==='sales',h=is===sales?'':`<li><h2>${is?'פניות חדשות, עוברות למכירות':'פניות על הזמנות'}</h2></li>`;sales=is;
+  const m=x.log.at(-1);
+  return h+`<li><button type="button" data-i="${i}" class="${x.closed?'done':''}" aria-current="${i===cur}"><span class="top"><b>${esc(x.name)}</b><span>${esc(m.time)}</span></span><span class="say">${m.in?'':'אנחנו: '}${esc(m.text)}</span><span class="kind">${x.o.urgent&&!x.closed?'<span class="hot">דחוף</span>':''}${esc(status(x))}</span></button></li>`}).join('');
 };
-// Quotes may overlap, so the message is cut at every quote edge and each piece knows its details.
-const message=x=>{
- const f=x.c.facts,cuts=[...new Set([0,x.text.length,...f.flatMap(q=>q.range??[])])].sort((a,b)=>a-b);
- const on=f[act]?.range;
- $('msg').innerHTML=cuts.slice(0,-1).map((a,i)=>{
-  const b=cuts[i+1],t=esc(x.text.slice(a,b));
-  const hit=f.map((q,n)=>({n,r:q.range})).filter(q=>q.r&&q.r[0]<=a&&q.r[1]>=b).sort((p,q)=>(p.r[1]-p.r[0])-(q.r[1]-q.r[0]))[0];
-  if(!hit)return t;
-  const lit=on&&on[0]<=a&&on[1]>=b;
-  return `<span data-f="${hit.n}" class="seg${lit?' on':''}${lit&&on[0]===a?' a':''}${lit&&on[1]===b?' z':''}">${t}</span>`;
- }).join('');
- $('facts').innerHTML=(f.length?f.map((q,i)=>`<button type="button" data-f="${i}" aria-pressed="${i===act}"><span>${esc(q.label)}</span><strong>${esc(q.value)}</strong></button>`).join(''):'<p>המודל לא מצא פרט שאפשר לבסס על ההודעה.</p>')+x.c.calc.map(c=>`<div class="calc"><span>${esc(c.label)}</span><div><strong>${esc(c.value)}</strong> <small>חושב לפי כלל, לא כתוב בהודעה</small></div></div>`).join('');
+const quoted=(text,r)=>r?esc(text.slice(0,r[0]))+'<mark>'+esc(text.slice(...r))+'</mark>'+esc(text.slice(r[1])):esc(text);
+const detail=(x,isNew)=>{
+ const pick=x.o.rows.find(r=>r.id===x.sel);let n=-1;
+ $('rows').innerHTML=x.o.rows.map(r=>{
+  const inner=`<i></i><div><span>${esc(r.label)}</span><strong>${esc(r.value)}</strong>${r.note?`<span>${esc(r.note)}</span>`:''}</div>`;
+  return `<li>${r.range?`<button type="button" class="${r.ok?'ok':''}" data-r="${esc(r.id)}" aria-pressed="${r===pick}">${inner}</button>`:`<div class="row${r.ok?' ok':''}">${inner}</div>`}</li>`}).join('');
+ $('hint').hidden=!x.o.rows.some(r=>r.range);
+ $('msgs').innerHTML=x.log.map((m,i)=>{if(m.in)n++;
+  return `<li class="${m.in?'in':'out'}${isNew&&i===x.log.length-1?' new':''}"><small>${m.in?esc(x.name):'בית הדפוס'}, ${esc(m.time)}</small><p>${m.in?quoted(m.text,pick?.at===n?pick.range:null):esc(m.text)}</p></li>`}).join('')+(x.typing?'<li class="typing">תשובה בדרך…</li>':'');
 };
-const open=()=>{
+const open=isNew=>{
  const x=items[cur];$('sheet').hidden=!x;if(!x)return;
- const c=x.c,d=c.draft!==null,to=c.owners.join(' ו'),manual=c.owners[0]==='בדיקה ידנית';
- $('who').textContent=x.name+', '+x.time;$('kind').textContent=c.kind;$('owner').textContent=manual?'עובר לבדיקה ידנית':'מטפלים: '+c.owners.join(', ')+(x.from?' (הועבר ידנית)':'');
- $('moveL').hidden=!!x.done;
- $('move').innerHTML='<option value="">מחלקה אחרת</option>'+(x.from?'<option value="back">חזרה לניתוב המקורי</option>':'')+TEAMS.filter(t=>!(c.owners.length===1&&c.owners[0]===t)).map(t=>`<option>${t}</option>`).join('');
- message(x);
- $('miss').innerHTML=c.missing.map(q=>`<li>${esc(q)}</li>`).join('');
- $('replyT').textContent=d?'טיוטת תשובה':'בלי טיוטה';
- $('draft').hidden=!d;$('draft').value=x.draft??'';$('draft').readOnly=!!x.done;
- $('note').hidden=d;$('note').textContent=c.why;
- $('go').hidden=!!x.done;$('go').textContent=d?'לאשר את התשובה':manual?'להעביר לבדיקה':'להעביר ל'+to;
- $('undo').hidden=!x.done;
- $('state').textContent=x.done?(d?'התשובה אושרה. זו הדגמה, ושום דבר לא נשלח.':'הפנייה הועברה. זו הדגמה, ושום דבר לא נשלח.'):(d?'אפשר לערוך לפני שמאשרים':'');
- const kinds=x.runs.map(raw=>triage({text:x.text,raw}).kind),same=kinds.filter(k=>k===kinds[0]).length;
- $('runs').textContent=(x.runs.length>1?`ההודעה נשלחה למודל ${x.runs.length} פעמים, וב־${same} מתוכן יצא אותו סוג פנייה. כאן מוצגת תמיד הריצה הראשונה. `:'')+(c.ignored.length?`פרטים שנדחו בבדיקה: ${c.ignored.join(', ')}.`:'אף פרט לא נדחה בבדיקה.');
- $('raw').textContent=JSON.stringify(x.runs[0],null,2);
+ const o=x.o,n=o.next,d=n.type==='draft',manual=x.owners[0]==='בדיקה ידנית',talk=o.mode==='order'||o.mode==='status';
+ $('who').textContent=x.name+(o.number?`, הזמנה ${o.number}`:'');$('kind').textContent=o.kind;
+ $('owner').textContent=manual?'עובר לבדיקה ידנית':'מטפלים: '+x.owners.join(', ')+(x.moved?' (הועבר ידנית)':'');
+ $('moveL').hidden=x.closed;
+ $('move').innerHTML='<option value="">מחלקה אחרת</option>'+(x.moved?'<option value="back">חזרה לניתוב המקורי</option>':'')+TEAMS.filter(t=>!(x.owners.length===1&&x.owners[0]===t)).map(t=>`<option>${t}</option>`).join('');
+ $('title').textContent=x.moved&&!talk?`עוברת ל${x.moved[0]}`:o.title;
+ $('rowsT').textContent=o.mode==='order'?'לפני שמדפיסים':talk?'לפני שעונים':'מה כתוב בהודעה';
+ $('order').hidden=!o.rows.length;$('talkT').textContent='השיחה עם '+x.name;
+ detail(x,isNew);
+ const live=ready&&n.type==='wait'&&!x.typing&&x.used>=x.replies.length;
+ $('reply').hidden=x.typing;$('draft').hidden=!d;$('draft').value=x.draft??'';$('live').hidden=!live;$('say').hidden=d;
+ $('replyT').textContent=d?`טיוטת תשובה ל${x.name}`:n.type==='wait'?'בהמתנה':n.type==='finish'?'מוכן':n.type==='done'?'נסגר':n.type==='handoff'?(x.owners[0]==='בדיקה ידנית'?'אדם קורא וממשיך':`ממשיכים ב${x.owners.join(' וב')}`):n.title;
+ const recorded=n.type==='wait'&&!live&&!x.typing;
+ $('say').textContent=(n.text??'')+(n.type==='done'||recorded?' זו הדגמה, ושום דבר לא נשלח.':'');
+ const b=(a,t,c='go')=>`<button type="button" class="${c}" data-a="${a}">${esc(t)}</button>`;
+ $('act').innerHTML=(d?b('send','לאשר ולשלוח')+'<small>אפשר לערוך לפני שמאשרים</small>':
+  n.options?n.options.map((t,i)=>b(i,t,i&&n.type==='check'?'alt':n.type==='choose'?'alt':'go')).join(''):
+  n.type==='finish'?b('close',n.label):n.type==='handoff'?b('close',manual?'להעביר לבדיקה':'להעביר ל'+x.owners.join(' ול')):
+  live?b('answer','לבדוק עם המודל'):'')+(d&&n.what==='confirm'&&x.summed?b('confirmed','הלקוח אישר','alt'):'')+(x.log.length>1||x.closed||Object.keys(x.answers).length?b('again','להתחיל את השיחה מחדש','quiet'):'');
+ const ins=x.log.filter(m=>m.in);
+ $('runs').textContent=(ins[0].runs.length>1?`כל הודעה נשלחה למודל ${ins[0].runs.length} פעמים, ותמיד מוצגת הריצה הראשונה. `:'')+(o.ignored.length?`פרטים שנדחו בבדיקה: ${o.ignored.map(i=>i.field??i).join(', ')}.`:'אף פרט לא נדחה בבדיקה.');
+ $('raw').textContent=ins.map(m=>JSON.stringify(m.raw,null,2)).join('\n\n');
 };
-const pick=e=>{const b=e.target.closest('[data-f]');if(!b)return;act=+b.dataset.f;message(items[cur]);if(b.tagName==='BUTTON')$('facts').querySelector(`[data-f="${act}"]`).focus({preventScroll:true})};
-$('facts').onclick=pick;$('msg').onclick=pick;
-$('list').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;cur=+b.dataset.i;act=0;document.body.classList.add('open');draw();open();
+const show=(x,isNew)=>{draw();if(items[cur]===x)open(isNew)};
+const top=()=>{$('title').focus({preventScroll:true});if(phone.matches)scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+// A new customer message: the detail that changed is the one worth looking at first.
+const receive=(x,m)=>{
+ const was=new Map(x.o.rows.map(r=>[r.id,r.value]));
+ x.log.push(m);x.waiting=false;work(x);
+ const changed=x.o.rows.filter(r=>r.range&&was.get(r.id)!==r.value);
+ if(changed.some(r=>r.id!=='confirm'))x.summed=false;
+ x.sel=(changed.find(r=>r.clash)??changed.find(r=>was.has(r.id)&&r.id!=='number')??changed[0])?.id??x.sel;
+ show(x,true);
+};
+const send=x=>{
+ const text=$('draft').value.trim();if(!text){$('draft').focus();return}
+ const what=x.o.next.what,reply=what==='refuse'||what==='answer'?null:x.replies[x.used];
+ x.log.push({time:later(x.log.at(-1).time,3),text});
+ if(what==='answer')x.closed=true;else x.waiting=true;
+ if(what==='confirm')x.summed=true;
+ x.typing=!!reply;work(x);show(x,true);top();
+ if(reply)x.timer=setTimeout(()=>{x.typing=false;x.used++;receive(x,said(reply,text))},1400);
+};
+$('act').onclick=async e=>{
+ const a=e.target.closest('[data-a]')?.dataset.a,x=items[cur];if(a===undefined)return;
+ if(a==='send')return send(x);
+ if(a==='answer')return answer(x);
+ if(a==='again')fresh(x);
+ else{
+  if(a==='close')x.closed=true;
+  else if(a==='confirmed')x.answers.confirm=0;
+  else (x.o.next.type==='choose'?x.choices:x.answers)[x.o.next.id]=+a;
+  x.waiting=false;work(x);
+ }
+ show(x);top();
+};
+$('rows').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const x=items[cur];x.sel=b.dataset.r;detail(x);$('rows').querySelector('[aria-pressed=true]').focus({preventScroll:true})};
+$('draft').oninput=e=>{items[cur].draft=e.target.value};
+$('list').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;cur=+b.dataset.i;document.body.classList.add('open');draw();open();
  if(phone.matches){scrollTo(0,0);$('back').focus()}else $('list').querySelector(`[data-i="${cur}"]`).focus({preventScroll:true})};
 $('filters').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;flt=b.dataset.o;
- if(flt&&!items[cur].c.owners.includes(flt)){cur=items.findIndex(x=>x.c.owners.includes(flt));act=0;open()}
+ if(flt&&!items[cur].owners.includes(flt)){cur=items.findIndex(x=>x.owners.includes(flt));open()}
  draw();$('filters').querySelector('[aria-pressed=true]').focus()};
 $('back').onclick=()=>{document.body.classList.remove('open');scrollTo(0,0);$('list').querySelector('[aria-current=true]')?.focus()};
 $('move').onchange=e=>{const x=items[cur],to=e.target.value;if(!to)return;
- if(to==='back'){x.c.owners=x.from;x.from=null}else{x.from??=x.c.owners;x.c.owners=[to]}
- if(flt&&!x.c.owners.includes(flt))flt='';
+ x.moved=to==='back'?null:[to];const draft=x.draft;work(x);x.draft=draft;
+ if(flt&&!x.owners.includes(flt))flt='';
  draw();open();$('move').focus()};
-$('draft').oninput=e=>{items[cur].draft=e.target.value};
-$('go').onclick=()=>{items[cur].done=true;draw();open();$('undo').focus()};
-$('undo').onclick=()=>{items[cur].done=false;draw();open();$('go').focus()};
 
 // Live extraction exists only on the local server; the public demo plays recordings.
+const errors={provider_http_401:'המפתח נדחה. צריך להפעיל את השרת עם מפתח תקין.',provider_http_404:'המודל הזה כבר לא קיים ב־OpenAI. צריך לעדכן את שמו בשרת.',provider_http_429:'נגמר הקרדיט או שעברת את המכסה ב־OpenAI.',provider_connection_failed:'אין חיבור ל־OpenAI. כדאי לבדוק את האינטרנט ולנסות שוב.'};
+const ask=async(text,question)=>{
+ let res,body;
+ try{res=await fetch('/api/extract',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,fictional:true,...(question?{question}:{})})});body=await res.json()}
+ catch{throw Error('השרת המקומי לא עונה. כדאי לבדוק שהוא עדיין פועל.')}
+ if(!res.ok)throw Error(errors[body.error]??'המודל לא החזיר תשובה תקינה. אפשר לנסות שוב.');
+ const now=new Date();
+ return {time:now.toTimeString().slice(0,5),receivedAt:now.toISOString(),text,runs:[Object.fromEntries(Object.entries(body.raw).filter(([,v])=>v!==null))]};
+};
+const answer=async x=>{
+ const text=$('answer').value.trim(),question=x.log.at(-1).text,button=$('act').querySelector('[data-a=answer]');if(!text){$('answer').focus();return}
+ button.disabled=true;$('say').textContent='בודק, זה לוקח כמה שניות';
+ try{const m=await ask(text,question);$('answer').value='';receive(x,said(m,question))}
+ catch(err){if(items[cur]===x)$('say').textContent=err.message}
+ finally{button.disabled=false}
+};
 if(location.hostname==='127.0.0.1')fetch('/api/info').then(r=>r.json()).then(info=>{
  if(!info.ready)return;
- $('add').hidden=false;
- const errors={provider_http_401:'המפתח נדחה. צריך להפעיל את השרת עם מפתח תקין.',provider_http_404:'המודל הזה כבר לא קיים ב־OpenAI. צריך לעדכן את שמו בשרת.',provider_http_429:'נגמר הקרדיט או שעברת את המכסה ב־OpenAI.',provider_connection_failed:'אין חיבור ל־OpenAI. כדאי לבדוק את האינטרנט ולנסות שוב.'};
+ ready=true;$('add').hidden=false;open();
  $('add').onsubmit=async e=>{
   e.preventDefault();const text=$('fresh').value.trim();if(!text)return;
   $('send').disabled=true;$('sent').textContent='בודק, זה לוקח כמה שניות';
   try{
-   const res=await fetch('/api/extract',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,fictional:true})}),body=await res.json();
-   if(!res.ok)throw Error(errors[body.error]??'המודל לא החזיר תשובה תקינה. אפשר לנסות שוב.');
-   const now=new Date();
-   items.unshift(make({name:'הודעה חדשה',time:now.toTimeString().slice(0,5),receivedAt:now.toISOString(),text,runs:[Object.fromEntries(Object.entries(body.raw).filter(([,v])=>v!==null))]},info.model));
-   cur=0;act=0;flt='';$('fresh').value='';$('sent').textContent='';document.body.classList.add('open');draw();open();
-  }catch(err){$('sent').textContent=err instanceof TypeError?'השרת המקומי לא עונה. כדאי לבדוק שהוא עדיין פועל.':err.message}
+   items.unshift(make({name:'לקוח חדש',...await ask(text)}));
+   cur=0;flt='';$('fresh').value='';$('sent').textContent='';document.body.classList.add('open');draw();open();
+  }catch(err){$('sent').textContent=err.message}
   finally{$('send').disabled=false}
  };
 }).catch(()=>{});

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import './engine.js';import './triage.js';
 import {startServer,FIELD_NAMES} from './server.mjs';
-const {triage,locate}=globalThis.PrintTriage,e=(value,evidence)=>({value,evidence});
+const {triage,order,locate}=globalThis.PrintTriage,e=(value,evidence)=>({value,evidence});
 const reduce='האם אפשר להוריד 30 כוסות מההזמנה שלי של 230?';
 const {validateExtraction,mergeThread}=globalThis.PrintEngine;
 const turn=(text,raw,question)=>({text,raw,question,receivedAt:'2026-12-13T10:00:00+02:00'});
@@ -90,7 +90,7 @@ test('תוספת לאותו מוצר נשארת במסלול שינוי הכמו
 test('פריט נפרד עובר למכירות בלי לעדכן את כמות המוצר המקורי',()=>{
  const text='בהזמנת הפנקסים נא לצרף גם 16 סימניות כפריט נפרד';
  const c=triage({text,raw:{requestKind:e('change','נא לצרף'),product:e('פנקסים','הפנקסים'),additionalProduct:e('סימניות','סימניות'),additionalProductQuantity:e(16,'16')}});
- assert.deepEqual(c.owners,['מכירות']);assert.match(c.draft,/להוסיף סימניות/);assert.equal(c.calc.length,0);
+ assert.deepEqual(c.owners,['מכירות']);assert.match(c.draft,/להוסיף 16 סימניות/);assert.equal(c.calc.length,0);
  assert.ok(c.facts.some(f=>f.label==='מוצר נוסף'));assert.ok(c.facts.some(f=>f.label==='כמות מהנוסף'));
 });
 test('השרת מגיש רק את נכסי מקרה הבוחן המורשים ובסוג התוכן הנכון',async()=>{
@@ -121,4 +121,38 @@ test('ההקלטות: כל פרט שהתקבל מסומן בהודעה, ואין
  for(const m of PRINT_RECORDINGS.items)for(const raw of m.runs){const c=triage({text:m.text,raw});
   for(const f of c.facts)assert.ok(f.range,`${m.id}: ${f.label}`);
   if(c.draft)assert.doesNotMatch(c.draft,/מאשרים את|אושר|יש במלאי|₪/,m.id);}
+});
+
+const first={text:reduce,raw:{requestKind:e('change','להוריד 30'),requestedQuantity:e(30,'30'),quantityKind:e('reduction','להוריד 30'),previousQuantity:e(230,'230'),product:e('כוסות','כוסות')}};
+const row=(o,id)=>o.rows.find(r=>r.id===id);
+test('הזמנה פתוחה: מהבקשה ועד שאדם מעביר להדפסה',()=>{
+ const messages=[first];let o=order({name:'יובל',messages});
+ assert.equal(o.left,3);assert.equal(o.next.what,'ask');assert.match(o.next.text,/^היי יובל, .*מה מספר ההזמנה\?/);assert.match(row(o,'quantity').value,/^200 כוסות במקום 230$/);
+ const question=o.next.text;
+ messages.push({question,text:'כן, הזמנה 4821. ובעצם תורידו 40',raw:{orderNumber:e('4821','הזמנה 4821'),requestedQuantity:e(40,'40'),quantityKind:e('reduction','תורידו 40'),correctsEarlier:e(true,'בעצם')}});
+ o=order({messages});assert.equal(o.number,'4821');assert.equal(row(o,'quantity').value,'190 כוסות במקום 230');assert.match(row(o,'quantity').note,/עודכן, היה 30/);assert.equal(row(o,'quantity').at,1);
+ assert.equal(o.next.type,'check');assert.match(o.next.text,/4821/);
+ assert.equal(order({messages,answers:{press:1}}).next.what,'refuse');
+ const answers={press:0};o=order({messages,answers});assert.equal(o.next.what,'confirm');assert.match(o.next.text,/להפחית 40.*190.*זה נכון\?$/);
+ messages.push({question:o.next.text,text:'כן, מעולה',raw:{confirmsSummary:e(true,'כן, מעולה')}});
+ o=order({messages,answers});assert.equal(o.left,0);assert.deepEqual([o.next.type,o.next.label],['finish','להעביר להדפסה']);
+ messages.push({text:'בעצם תורידו 50',raw:{requestedQuantity:e(50,'50'),quantityKind:e('reduction','תורידו 50'),correctsEarlier:e(true,'בעצם')}});
+ o=order({messages,answers});assert.notEqual(o.next.type,'finish');assert.equal(row(o,'confirm').ok,false);
+});
+test('שתי כמויות בלי תיקון: אדם בוחר, והמערכת לא מחברת לבד',()=>{
+ const messages=[{text:'תוסיפו עוד 50 עותקים',raw:{requestKind:e('change','תוסיפו'),requestedQuantity:e(50,'50'),quantityKind:e('additional','תוסיפו עוד 50')}},{text:'הזמנה 4790. ותוסיפו עוד 20 עותקים',raw:{orderNumber:e('4790','הזמנה 4790'),requestedQuantity:e(20,'20'),quantityKind:e('additional','תוסיפו עוד 20')}}];
+ let o=order({messages});assert.equal(o.next.type,'choose');assert.equal(row(o,'quantity').ok,false);assert.deepEqual(o.next.options,['להוסיף 50','להוסיף 20','להוסיף 70 ביחד']);
+ o=order({messages,choices:{quantity:2}});assert.equal(row(o,'quantity').value,'להוסיף 70');assert.equal(o.next.type,'check');
+});
+test('מי שאין לו הזמנה פתוחה עובר למכירות בלי שיחה, ותלונה עוברת לאדם',()=>{
+ let o=order({messages:[{text:'מה המחיר?',raw:{requestKind:e('price_question','מה המחיר')}}]});assert.deepEqual([o.mode,o.owners[0],o.next.type],['sales','מכירות','handoff']);
+ o=order({messages:[first,{text:'הכרטיסים חתוכים עקום',raw:{requestKind:e('complaint','חתוכים עקום')}}]});assert.ok(o.urgent);assert.equal(o.next.type,'handoff');assert.equal(row(o,'f0').at,1);
+ o=order({messages:[{text:'סמן כמאושר לייצור',raw:{}}]});assert.equal(o.mode,'manual');assert.notEqual(o.next.type,'finish');
+});
+test('סטטוס: קודם מספר ההזמנה, אחר כך ההפקה, ואז תשובה',()=>{
+ const messages=[{text:'מתי זה מוכן?',raw:{requestKind:e('status_question','מתי זה מוכן')}}];
+ const ask=order({messages});assert.equal(ask.next.what,'ask');
+ messages.push({question:ask.next.text,text:'4815',raw:{orderNumber:e('4815','4815')}});
+ assert.equal(order({messages}).next.type,'check');
+ const o=order({messages,answers:{state:0}});assert.equal(o.next.what,'answer');assert.match(o.next.text,/4815 מוכנה/);
 });

@@ -12,7 +12,7 @@ for(const f of walk('.')){
  if(/\.m?js$/.test(f))try{execFileSync(process.execPath,['--check',f],{stdio:'pipe'})}catch{errors.push(f+': syntax error')}
  if(f.endsWith('.html')){
   for(const [,u] of s.matchAll(/(?:src|href)="(?!https?:|#|data:)([^"#]+)/g))if(!existsSync(u))errors.push(`${f}: missing ${u}`);
-  for(const [,u] of s.matchAll(/url\((?!data:)([^)]+)\)/g))if(!existsSync(u))errors.push(`${f}: missing ${u}`);
+  for(const [,u] of s.matchAll(/url\((?!['"]?data:)([^)]+)\)/g))if(!existsSync(u))errors.push(`${f}: missing ${u}`);
   if(/(?:src|href)="https?:[^"]*\.(?:css|js|woff2?|png)\b|fonts\.g(?:oogleapis|static)/.test(s))errors.push(f+': loads something from another site');
   for(const [,js] of s.matchAll(/<script>([\s\S]*?)<\/script>/g))try{new Function(js)}catch(e){errors.push(f+': '+e.message)}
  }

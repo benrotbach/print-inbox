@@ -101,8 +101,9 @@ function triage({text,raw,receivedAt=null,timeZone='Asia/Jerusalem'}){
  return {...card,urgent:kind==='complaint',facts,calc,ignored,fields:f};
 }
 
+const and=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' ו'+a.at(-1);
 function changeCard(f,v,q,op,calc){
- const kinds=[],owners=[],missing=['מספר ההזמנה'],got=[],ask=['מה מספר ההזמנה?'],check=[];
+ const kinds=[],owners=[],missing=f.orderNumber?[]:['מספר ההזמנה'],got=[],ask=f.orderNumber?[]:['מה מספר ההזמנה?'],check=[];
  const part=(kind,owner)=>{kinds.push(kind);if(!owners.includes(owner))owners.push(owner);};
  if(q!==null||op){
   part('שינוי כמות','הפקה');missing.push('האם ההדפסה כבר התחילה');check.push('אם ההזמנה כבר נכנסה להדפסה');
@@ -116,7 +117,7 @@ function changeCard(f,v,q,op,calc){
   ask.push('אפשר לשלוח לנו קובץ סופי מעודכן?');missing.push('קובץ סופי מעודכן','האם הקובץ הקודם כבר ירד לדפוס');check.push('אם הקובץ הקודם כבר ירד לדפוס');
  }
  if(f.additionalProduct||f.additionalProductQuantity){
-  part('תוספת להזמנה','מכירות');got.push(`להוסיף ${v('additionalProduct')??'מוצר נוסף'} להזמנה`);
+  part('תוספת להזמנה','מכירות');got.push(`להוסיף ${f.additionalProductQuantity?num.format(v('additionalProductQuantity'))+' ':''}${v('additionalProduct')??'מוצר נוסף'} להזמנה`);
   if(!f.additionalProductQuantity){ask.push(`כמה ${v('additionalProduct')??'יחידות'} צריך, ובאיזה גודל?`);missing.push('כמות וגודל של המוצר הנוסף');}
   missing.push('מחיר למוצר הנוסף');check.push('זמינות ומחיר למוצר הנוסף');
  }
@@ -126,11 +127,122 @@ function changeCard(f,v,q,op,calc){
   if(f.deliveryTimeShift&&!f.deliveryTime)missing.push('השעה שנקבעה במקור');
   missing.push('האם המשלוחים יכולים לעמוד בזה');check.push('מול המשלוחים');
  }
- if(!kinds.length)return {kind:'שינוי בהזמנה',owners:['שירות'],missing:['מספר ההזמנה','מה בדיוק לשנות'],why:'',
+ if(!kinds.length)return {kind:'שינוי בהזמנה',kinds,got,ask:[...ask,'מה צריך לשנות?'],owners:['שירות'],missing:[...missing,'מה בדיוק לשנות'],why:'',
   draft:'היי, קיבלנו בקשה לשינוי בהזמנה. מה מספר ההזמנה, ומה צריך לשנות? נבדוק ונחזור עם תשובה.'};
- const and=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' ו'+a.at(-1);
- return {kind:kinds.join(' · '),owners,missing,why:'',
-  draft:`היי, קיבלנו את הבקשה ${and(got)}. ${ask.join(' ')} נבדוק ${and(check)}, ונחזור עם תשובה לפני שמשנים משהו.`};
+ return {kind:kinds.join(' · '),kinds,got,ask,owners,missing,why:'',
+  draft:`היי, קיבלנו את הבקשה ${and(got)}. ${ask.length?ask.join(' ')+' ':''}נבדוק ${and(check)}, ונחזור עם תשובה לפני שמשנים משהו.`};
 }
-globalThis.PrintTriage=Object.freeze({triage,locate});
+// One open order: every message so far, what is closed, what is still open, and the single next step.
+// state: {name, messages:[{text,raw,receivedAt,question}], answers:{check:option}, choices:{field:option}, waiting, closed}
+const teamWaits={'הפקה':'ההפקה צריכה לענות','גרפיקה':'הגרפיקה צריכה לענות','מכירות':'המכירות צריכות לענות','שירות':'השירות צריך לענות'};
+const outside=['price_question','availability_question','new_order'];
+const amount=(op,q)=>op==='reduction'?`להפחית ${num.format(q)}`:op==='additional'?`להוסיף ${num.format(q)}`:op==='total'?`${num.format(q)} בסך הכול`:num.format(q);
+const shown=(field,v)=>field==='deliveryTimeShift'?`${v.direction==='earlier'?'להקדים':'לדחות'} ${minutesText(v.minutes)}`:/Date$/.test(field)?dateText(v):field==='deliveryMethod'?(v==='pickup'?'איסוף':'משלוח'):typeof v==='number'?num.format(v):String(v);
+const fieldNames={orderNumber:'מספר ההזמנה',product:'המוצר',previousQuantity:'הכמות היום',additionalProduct:'המוצר הנוסף',additionalProductQuantity:'הכמות מהמוצר הנוסף',revisionPage:'העמוד לתיקון',revisionDetail:'התיקון',deliveryDate:'המועד',relativeDate:'המועד',deliveryTime:'השעה',deliveryTimeShift:'שינוי השעה',deliveryMethod:'המסירה'};
+
+// Two different values without a correction: a person picks, the system never guesses or adds them up alone.
+function collisions(f,conflicts){
+ const out=[],amounts=conflicts.filter(c=>['requestedQuantity','quantityKind'].includes(c.field));
+ if(amounts.length){
+  const last=k=>amounts.filter(c=>c.field===k).at(-1)?.proposed;
+  const q=f.requestedQuantity?.value,op=f.quantityKind?.value,q2=last('requestedQuantity')??q,op2=last('quantityKind')??op;
+  const options=[[q,op],[q2,op2]];
+  if(op===op2&&op&&op!=='total'&&q!==q2)options.push([q+q2,op]);
+  out.push({id:'quantity',label:'הכמות',at:amounts.at(-1).message,evidence:amounts.at(-1).evidence,
+   options:options.map(([a,b],i)=>({label:amount(b,a)+(i===2?' ביחד':''),set:{requestedQuantity:a,quantityKind:b}}))});
+ }
+ for(const c of conflicts)if(fieldNames[c.field])out.push({id:c.field,label:fieldNames[c.field],at:c.message,evidence:c.evidence,
+  options:[c.current,c.proposed].map(v=>({label:shown(c.field,v),set:{[c.field]:v}}))});
+ return out;
+}
+
+function order({name='',messages,answers={},choices={},waiting=false,closed=false,timeZone='Asia/Jerusalem'}){
+ const merged=globalThis.PrintEngine.mergeThread(messages),f={...merged.fields};
+ const clash=collisions(f,merged.conflicts),undecided=clash.filter(c=>choices[c.id]===undefined);
+ for(const c of clash)if(choices[c.id]!==undefined)for(const [k,value] of Object.entries(c.options[choices[c.id]].set))f[k]={...f[k],value,updated:false};
+ const v=k=>f[k]?.value??null,kind=v('requestKind'),hi=name?`היי ${name}, `:'היי, ';
+ const source=(...keys)=>{
+  const e=keys.map(k=>f[k]).find(Boolean);
+  return e?{at:e.message,range:locate(messages[e.message].text,e.evidence)}:{};
+ };
+ const ignored=merged.ignored;
+
+ // Not a conversation about an open order: recognize it, hand it over and stop.
+ if(!['change','status_question'].includes(kind)){
+  const at=f.requestKind?.message??0,c=triage({...messages[at],timeZone}),sales=outside.includes(kind);
+  const rows=c.facts.filter(x=>x.label!=='סוג הפנייה').map((x,i)=>({id:'f'+i,label:x.label,value:x.value,ok:true,at,range:x.range}));
+  if(!sales)rows.push(...c.missing.map((m,i)=>({id:'m'+i,label:m,value:'צריך לברר',ok:false})));
+  const to=sales?'מכירות':kind==='complaint'?'שירות':'בדיקה ידנית';
+  return {mode:sales?'sales':kind==='complaint'?'complaint':'manual',kind:c.kind,owners:[to],urgent:c.urgent,rows,left:rows.filter(r=>!r.ok).length,ignored,fields:f,
+   title:sales?'פנייה חדשה, עוברת למכירות':kind==='complaint'?'תלונה דחופה, עוברת לשירות':'לא ברור מה מבקשים, אדם קורא',
+   next:closed?{type:'done',text:'הפנייה הועברה.'}:{type:'handoff',to,text:sales?'אין כאן הזמנה פתוחה, ולכן המערכת לא ממשיכה את השיחה. המכירות עונות.':c.why}};
+ }
+
+ const rows=[],checks=[],number=v('orderNumber'),the=number?`הזמנה ${number}`:'ההזמנה';
+ const check=(id,team,label,question,options)=>checks.push({id,team,label,question,options});
+ rows.push({id:'number',label:'מספר ההזמנה',ok:!!number,value:number??'',...source('orderNumber')});
+ let card,ask=[];
+ if(kind==='status_question'){
+  card={kind:'שאלת סטטוס',owners:['שירות']};
+  if(!number)ask.push('מה מספר ההזמנה?');
+  check('state','הפקה','מצב ההזמנה',`מה המצב של ${the}?`,[
+   {label:'מוכנה',ok:true,value:'מוכנה',text:`${the} מוכנה. אפשר לתאם איסוף או משלוח.`},
+   {label:'עדיין בעבודה',ok:true,value:'עדיין בעבודה',text:`${the} עדיין בעבודה. נעדכן כשהיא תהיה מוכנה.`}]);
+ }else{
+  const q=v('requestedQuantity'),op=v('quantityKind'),prev=v('previousQuantity'),calc=[];
+  const after=prev!==null&&q!==null?(op==='additional'?prev+q:op==='reduction'&&prev>q?prev-q:null):null;
+  if(after!==null)calc.push({label:'אחרי השינוי',value:num.format(after)});
+  card=changeCard(f,v,q,op,calc);ask=card.ask;
+  const has=k=>card.kinds.includes(k);
+  if(has('שינוי כמות')){
+   const was=f.requestedQuantity?.updated?`. עודכן, היה ${num.format(f.requestedQuantity.previousValue)}`:'',known=q!==null&&!!op;
+   const both=f.quantityKind&&f.requestedQuantity&&f.quantityKind.message===f.requestedQuantity.message&&locate(f.quantityKind.evidence,f.requestedQuantity.evidence);
+   rows.push({id:'quantity',label:'הכמות',ok:known,
+    value:!known?'':after!==null?`${num.format(after)} ${v('product')??'יחידות'} במקום ${num.format(prev)}`:amount(op,q)+(v('product')?` (${v('product')})`:''),
+    note:known&&after!==null?amount(op,q)+was:was.slice(2),...(both?source('quantityKind'):source('requestedQuantity','quantityKind'))});
+  }
+  if(has('שינוי קובץ'))rows.push({id:'fix',label:'התיקון בקובץ',ok:true,value:[f.revisionPage&&`עמוד ${v('revisionPage')}`,v('revisionDetail')].filter(Boolean).join(': ')||'להחליף את הקובץ',...source('revisionDetail','revisionPage','fileChange')});
+  if(has('תוספת להזמנה'))rows.push({id:'extra',label:'מוצר נוסף',ok:!!f.additionalProductQuantity&&!!f.additionalProduct,value:`${f.additionalProductQuantity?num.format(v('additionalProductQuantity'))+' ':''}${v('additionalProduct')??''}`,note:f.additionalProductQuantity?'':'חסרה הכמות',...source('additionalProductQuantity','additionalProduct')});
+  if(has('שינוי מסירה'))rows.push({id:'delivery',label:'המסירה',ok:true,value:[f.deliveryTimeShift&&shown('deliveryTimeShift',v('deliveryTimeShift')),f.deliveryDate&&dateText(v('deliveryDate')),f.relativeDate&&dateText(v('relativeDate')),f.deliveryTime&&v('deliveryTime'),f.deliveryMethod&&shown('deliveryMethod',v('deliveryMethod'))].filter(Boolean).join(', ')||'לשנות את המועד',...source('deliveryTimeShift','deliveryDate','relativeDate','deliveryTime','deliveryMethod','previousDeliveryDate')});
+  if(!card.kinds.length)rows.push({id:'what',label:'מה לשנות',ok:false,value:''});
+
+  if(has('שינוי כמות')||has('שינוי קובץ'))check('press','הפקה','האם ההדפסה התחילה',`האם ההדפסה של ${the} כבר התחילה?`,[
+   {label:'עוד לא התחילה',ok:true,value:'עוד לא'},
+   {label:'כבר התחילה',ok:false,value:'כבר התחילה, צריך החלטה',text:`ההדפסה של ${the} כבר התחילה. אנחנו בודקים אם עוד אפשר ${and(card.got)}, ונחזור עם תשובה.`,then:'ההפקה מחליטה אם עוד אפשר לשנות.'}]);
+  if(has('שינוי קובץ'))check('file','גרפיקה','קובץ סופי',`הקובץ המתוקן של ${the} הגיע, והוא מוכן להדפסה?`,[
+   {label:'הגיע ומוכן',ok:true,value:'הגיע ונבדק'},
+   {label:'עוד לא',ok:false,value:'עוד אין קובץ שאפשר להדפיס',text:`עוד חסר לנו קובץ סופי שאפשר להדפיס עבור ${the}. אפשר לשלוח אותו שוב?`,then:'מחכים לקובץ סופי.'}]);
+  if(has('תוספת להזמנה'))check('stock','מכירות','זמינות ומחיר',`אפשר לספק ${rows.find(r=>r.id==='extra').value}, והמחיר סוכם?`,[
+   {label:'כן, סוכם',ok:true,value:'סוכם'},
+   {label:'אי אפשר',ok:false,value:'אי אפשר לספק',text:`בדקנו, ולא נוכל להוסיף ${v('additionalProduct')??'את המוצר'} ל${the}. ההזמנה המקורית נשארת כמו שהיא.`,then:'ההזמנה המקורית נשארת בלי התוספת.'}]);
+  if(has('שינוי מסירה'))check('ship','שירות','המשלוחים',`המשלוחים יכולים לעמוד בשינוי: ${rows.find(r=>r.id==='delivery').value}?`,[
+   {label:'אפשר',ok:true,value:'אפשר'},
+   {label:'אי אפשר',ok:false,value:'אי אפשר לעמוד בזה',text:`בדקנו מול המשלוחים, ואי אפשר לשנות את המסירה של ${the} כמו שביקשת. המועד המקורי נשאר.`,then:'המועד המקורי נשאר.'}]);
+ }
+ for(const c of undecided){
+  const row=rows.find(r=>r.id===c.id)??rows[rows.push({id:c.id,label:c.label})-1];
+  Object.assign(row,{ok:false,clash:true,value:'בשיחה יש שתי תשובות שונות',note:'',at:c.at,range:locate(messages[c.at].text,c.evidence)});
+ }
+ for(const r of rows)if(!r.ok&&!r.clash){r.fromCustomer=true;r.value||=waiting?'שאלנו, מחכים לתשובה':'חסר, צריך לשאול'}
+ for(const c of checks){const a=c.options[answers[c.id]];rows.push({id:c.id,label:c.label,ok:!!a?.ok,value:a?.value??teamWaits[c.team]})}
+ const before=rows.every(r=>r.ok),change=kind==='change',yes=before&&(!!f.confirmsSummary||answers.confirm===0);
+ if(change)rows.push({id:'confirm',label:'אישור של הלקוח',ok:yes,value:yes?'הסיכום אושר':before&&waiting?'שלחנו סיכום, מחכים לתשובה':'עוד לא ביקשנו',...(yes?source('confirmsSummary'):{})});
+
+ const refused=checks.map(c=>c.options[answers[c.id]]).find(a=>a&&!a.ok),missing=rows.some(r=>r.fromCustomer),pending=checks.find(c=>answers[c.id]===undefined);
+ const last=messages.length>1,delivers=card.owners.length===1&&card.owners[0]==='שירות';
+ const finish=delivers?'לעדכן את המשלוחים':'להעביר להדפסה';
+ let next;
+ if(closed)next={type:'done',text:!change?'התשובה אושרה.':delivers?'המסירה עודכנה.':'ההזמנה עברה להדפסה.'};
+ else if(undecided.length)next={type:'choose',id:undecided[0].id,title:'צריך החלטה של אדם',text:`בשיחה יש שתי תשובות שונות לגבי ${undecided[0].label}, ולא כתוב שזה תיקון. מה נכון?`,options:undecided[0].options.map(o=>o.label)};
+ else if(refused)next=waiting?{type:'wait',text:refused.then}:{type:'draft',what:'refuse',text:hi+refused.text};
+ else if(missing)next=waiting?{type:'wait',text:'מחכים לתשובה של הלקוח.'}:{type:'draft',what:'ask',text:!change?`${hi}נבדוק ונעדכן. ${ask.join(' ')}`:last?`${hi}תודה. כדי להתקדם חסר לנו עוד משהו. ${ask.join(' ')}`:card.draft.replace(/^היי, /,hi)};
+ else if(pending)next={type:'check',id:pending.id,title:`שאלה ל${pending.team}`,text:pending.question,options:pending.options.map(o=>o.label)};
+ else if(!change)next={type:'draft',what:'answer',text:hi+checks[0].options[answers.state].text};
+ else if(!yes)next=waiting?{type:'wait',text:'מחכים לאישור של הלקוח.'}:{type:'draft',what:'confirm',text:`${hi}בדקנו, ואפשר לשנות. לסיכום, ב${the}: ${and(card.got.map(g=>g==='לעדכן את הקובץ'?'להדפיס לפי הקובץ החדש':g.replace(/ להזמנה$/,'')))}. זה נכון?`};
+ else next={type:'finish',label:finish,text:'כל הפרטים סגורים. אדם מבית הדפוס מאשר את הצעד הזה, אף פעם לא המערכת.'};
+ const left=rows.filter(r=>!r.ok).length;
+ return {mode:change?'order':'status',kind:card.kind,owners:card.owners,urgent:false,number,rows,left,ignored,fields:f,next,
+  title:closed?next.text.slice(0,-1):!left?(change?'הכול סגור':'אפשר לענות'):left===1?'נשאר דבר אחד לסגור':left===2?'נשארו שני דברים לסגור':`נשארו ${left} דברים לסגור`};
+}
+globalThis.PrintTriage=Object.freeze({triage,order,locate});
 })();
