@@ -95,6 +95,8 @@ function triage({text,raw,receivedAt=null,timeZone='Asia/Jerusalem'}){
   const known=[f.requestedQuantity&&'כמות',(f.relativeDate||f.deliveryDate)&&'מתי'].filter(Boolean);
   card={kind:base.kind,owners:base.owners,missing:base.missing.filter(m=>!known.some(k=>m===k||(k==='מתי'&&m.startsWith('מתי')))),draft:base.draft?base.draft(v('product')):null,why:base.why??''};
  }
+ // The quote that marks a complaint is the problem itself, so it leads the card.
+ if(kind==='complaint'&&!f.revisionDetail)facts.unshift({label:'הבעיה',value:f.requestKind.evidence.replace(/^["'״]+|["'״]+$/g,''),evidence:f.requestKind.evidence,range:locate(text,f.requestKind.evidence)});
  if(f.requestKind)facts.push({label:'סוג הפנייה',value:simple[kind]?.kind??'שינוי בהזמנה',evidence:f.requestKind.evidence,range:locate(text,f.requestKind.evidence)});
  return {...card,urgent:kind==='complaint',facts,calc,ignored,fields:f};
 }

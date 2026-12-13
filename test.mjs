@@ -14,7 +14,7 @@ test('הפחתה: 230 פחות 30, לעולם לא תוספת',()=>{
  assert.ok(bad.ignored.includes('quantityKind'));assert.equal(bad.calc.length,0);assert.doesNotMatch(bad.draft,/להוסיף/);
 });
 test('הפחתה גדולה מההזמנה לא מחושבת',()=>assert.equal(triage({text:'להוריד 300 מ 230',raw:{requestKind:e('change','להוריד'),requestedQuantity:e(300,'300'),quantityKind:e('reduction','להוריד 300'),previousQuantity:e(230,'230')}}).calc.length,0));
-test('תלונה דחופה ובלי טיוטה',()=>{const c=triage({text:'הכרטיסים חתוכים עקום',raw:{requestKind:e('complaint','חתוכים עקום')}});assert.ok(c.urgent);assert.equal(c.draft,null);assert.deepEqual(c.owners,['שירות'])});
+test('תלונה דחופה ובלי טיוטה',()=>{const c=triage({text:'הכרטיסים חתוכים עקום',raw:{requestKind:e('complaint','חתוכים עקום')}});assert.ok(c.urgent);assert.equal(c.draft,null);assert.deepEqual([c.facts[0].label,c.facts[0].value],['הבעיה','חתוכים עקום']);assert.deepEqual(c.owners,['שירות'])});
 test('סוג חסר או ציטוט מומצא עוברים לאדם בלי טיוטה',()=>{
  for(const raw of [{},null,{requestKind:e('change','מילים שלא נאמרו')}]){const c=triage({text:'אפשר כמות קטנה?',raw});assert.equal(c.draft,null);assert.deepEqual(c.owners,['בדיקה ידנית'])}
 });
