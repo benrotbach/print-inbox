@@ -87,7 +87,9 @@ mark{background:var(--yel);color:var(--key);border-radius:6px;padding:1px 3px;ma
 #rows button[aria-pressed=true] span{color:inherit}
 small,#hint{font-size:14px;color:var(--soft)}
 #hint{margin-top:10px}
-textarea{display:block;width:100%;min-height:104px;padding:13px 16px;border:1px solid transparent;background:var(--fill);border-radius:14px;resize:vertical;line-height:1.55;font-size:16px}
+textarea{display:block;width:100%;min-height:104px;padding:13px 16px;border:1.5px solid light-dark(#87939b,#6b7981);background:var(--sheet);border-radius:14px;resize:vertical;line-height:1.55;font-size:16px}
+textarea:hover{border-color:var(--ink)}
+textarea:focus{border-color:var(--ink);outline:3px solid var(--cyan);outline-offset:0}
 .act{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin-top:14px}
 .go,.alt{border:0;border-radius:24px;padding:10px 24px}
 .go{background:var(--ink);color:var(--sheet);font-weight:500}
@@ -218,7 +220,7 @@ const open=isNew=>{
  const recorded=n.type==='wait'&&!live&&!x.typing;
  $('say').textContent=unsure?'בתשובה אין אישור ברור של הסיכום. כדאי לקרוא אותה לפני שממשיכים.':(n.text??'')+(n.type==='done'||recorded?' זו הדגמה, ושום דבר לא נשלח.':'');
  const b=(a,t,c='go')=>`<button type="button" class="${c}" data-a="${a}">${esc(t)}</button>`;
- $('act').innerHTML=(d?b('send','לאשר ולשלוח')+'<small>אפשר לערוך לפני שמאשרים</small>':
+ $('act').innerHTML=(d?b('send','לאשר ולשלוח')+b('edit','לערוך את התשובה','alt'):
   n.options?n.options.map((t,i)=>b(i,t,i&&n.type==='check'?'alt':n.type==='choose'?'alt':'go')).join(''):
   n.type==='finish'?b('close',n.label):n.type==='handoff'?b('close',manual?'להעביר לבדיקה':'להעביר ל'+x.owners.join(' ול')):
   live?b('answer','לבדוק עם המודל'):'')+(unsure?b('confirmed','הלקוח אישר','alt'):'')+(x.log.length>1||x.closed||Object.keys(x.answers).length?b('again','להתחיל את השיחה מחדש','quiet'):'');
@@ -249,6 +251,7 @@ const send=x=>{
 $('act').onclick=async e=>{
  const a=e.target.closest('[data-a]')?.dataset.a,x=items[cur];if(a===undefined)return;
  if(a==='send')return send(x);
+ if(a==='edit'){const t=$('draft');t.focus();t.setSelectionRange(t.value.length,t.value.length);return}
  if(a==='answer')return answer(x);
  if(a==='again')fresh(x);
  else{
