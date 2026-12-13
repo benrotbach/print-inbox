@@ -103,7 +103,8 @@ test('השרת מגיש רק את נכסי מקרה הבוחן המורשים ו
    if(type==='font/woff2')assert.equal(body.subarray(0,4).toString('ascii'),'wOF2',path);
    if(type==='image/png')assert.equal(body.subarray(0,8).toString('hex'),'89504e470d0a1a0a',path);
   }
-  for(const path of ['start.ps1','server.mjs','fonts/','fonts/OFL-rubik.txt','screenshots/','screenshots/unknown.png']){
+  const stamped=await fetch(`${app.url}/triage.js?v=abc123`);assert.equal(stamped.status,200);await stamped.arrayBuffer();
+  for(const path of ['server.mjs?v=abc123','start.ps1','server.mjs','fonts/','fonts/OFL-rubik.txt','screenshots/','screenshots/unknown.png']){
    const res=await fetch(`${app.url}/${path}`);assert.equal(res.status,404,path);await res.arrayBuffer();
   }
  }finally{await app.close()}

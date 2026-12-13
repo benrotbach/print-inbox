@@ -91,7 +91,7 @@ export async function startServer({port=0,provider=callModel}={}){
  const server=http.createServer(async(req,res)=>{
   const allowedOrigin=`http://127.0.0.1:${server.address()?.port}`;
   if(req.headers.host!==new URL(allowedOrigin).host||(req.headers.origin&&req.headers.origin!==allowedOrigin))return json(res,403,{error:'local_origin_required'});
-  const name=req.url==='/'?'index.html':req.url.slice(1);
+  const name=req.url==='/'?'index.html':req.url.slice(1).replace(/\?v=\w+$/,'');
   if(req.method==='GET'&&req.url==='/api/info')return json(res,200,{model:MODELS[0],models:MODELS,ready:Boolean(process.env.OPENAI_API_KEY?.trim())});
   if(req.method==='GET'&&Object.hasOwn(pages,name)){
    try{const body=await readFile(new URL(name,import.meta.url));res.writeHead(200,{'Content-Type':pages[name],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'});return res.end(body);}catch{return json(res,404,{error:'not_found'});}
