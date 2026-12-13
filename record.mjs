@@ -2,7 +2,7 @@
 // and saves the raw answers for the public demo. The demo always shows the first run as it came.
 // Replies are sent with the exact question the demo asks before them.
 import {readFile,writeFile} from 'node:fs/promises';
-import './engine.js';import './triage.js';
+import './engine.js';import './triage.js';import './orders.js';
 const {order}=globalThis.PrintTriage,base='http://127.0.0.1:4178',RUNS=3;
 const info=await (await fetch(base+'/api/info')).json();
 const model=process.argv[2]??info.model,file=process.argv[3]??'recordings.js';
@@ -25,7 +25,7 @@ for(const m of messages){
  for(const r of m.replies??[]){
   // Staff questions get their first answer; two colliding quantities get their last option (both together).
   let next;
-  while(['check','choose'].includes((next=order({name:m.name,messages:thread,answers,choices}).next).type))
+  while(['check','choose'].includes((next=order({name:m.name,messages:thread,answers,choices,records:globalThis.PRINT_ORDERS}).next).type))
    if(next.type==='check')answers[next.id]=0;else choices[next.id]=next.options.length-1;
   if(next.type!=='draft'){console.log(m.id,'stopped before "'+r.text+'":',next.type);break;}
   const runs=await ask(m.id,r.text,next.text);

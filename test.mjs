@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import './engine.js';import './triage.js';import './pdfcheck.js';
+import './engine.js';import './triage.js';import './pdfcheck.js';import './orders.js';
 import {startServer,FIELD_NAMES} from './server.mjs';
 const {triage,order,locate}=globalThis.PrintTriage,e=(value,evidence)=>({value,evidence});
 const reduce='האם אפשר להוריד 30 כוסות מההזמנה שלי של 230?';
@@ -96,7 +96,7 @@ test('פריט נפרד עובר למכירות בלי לעדכן את כמות 
 test('השרת מגיש רק את נכסי מקרה הבוחן המורשים ובסוג התוכן הנכון',async()=>{
  const app=await startServer({provider:async()=>{throw Error('Unexpected model call');}});
  try{
-  for(const [path,type] of [['case-study.html','text/html; charset=utf-8'],['pdfcheck.js','text/javascript; charset=utf-8'],['fonts/rubik-hebrew.woff2','font/woff2'],['fonts/rubik-latin.woff2','font/woff2'],...['desktop','mixed','customer','mobile-list','mobile-order'].map(name=>[`screenshots/${name}.png`,'image/png'])]){
+  for(const [path,type] of [['case-study.html','text/html; charset=utf-8'],['pdfcheck.js','text/javascript; charset=utf-8'],['fonts/rubik-hebrew.woff2','font/woff2'],['fonts/rubik-latin.woff2','font/woff2'],...['desktop','mixed','customer','card','mobile-list','mobile-order'].map(name=>[`screenshots/${name}.png`,'image/png'])]){
    const res=await fetch(`${app.url}/${path}`);
    assert.equal(res.status,200,path);assert.equal(res.headers.get('content-type'),type,path);
    const body=Buffer.from(await res.arrayBuffer());assert.ok(body.length>0,path);
@@ -257,4 +257,27 @@ test('בדיקת PDF: קובץ קטוע וסימני חיתוך',async()=>{
  assert.equal((await checkPdf(cut,booklet))[0].code,'cut');
  assert.match((await checkPdf(samplePdf({size:[170,232],pages:24}),booklet))[0].text,/סימני חיתוך/);
  assert.doesNotMatch((await checkPdf(samplePdf({size:[210,297],pages:24}),booklet))[0].text,/סימני חיתוך/);
+});
+const records=globalThis.PRINT_ORDERS;
+test('כרטיס הזמנה: כמות סופית, ופער בין ההזמנה ללקוח נשאר אצל אדם',()=>{
+ const number=n=>({text:`הזמנה ${n}`,raw:{orderNumber:e(String(n),`הזמנה ${n}`)}});
+ assert.equal(order({messages:[first],records}).job,null,'בלי מספר הזמנה אין כרטיס');
+ const messages=[first,number(4821)];
+ let o=order({messages,records});assert.equal(o.next.type,'choose');assert.match(o.next.text,/230.*250/);assert.ok(o.job.nums[0].open);assert.equal(o.customer.approve,false);
+ o=order({messages,records,choices:{base:0}});assert.equal(o.job.nums[0].value,'220');assert.equal(o.next.id,'press');
+ o=order({messages,records,choices:{base:1}});assert.equal(o.job.nums[0].value,'200');
+ o=order({messages,records,page:{quantity:{value:180,kind:'total'},since:2}});assert.equal(o.job.nums[0].value,'180');assert.match(row(o,'quantity').value,/180 כוסות במקום 250/);
+ o=order({messages,records,choices:{base:0},answers:{press:1,late:1}});assert.equal(o.job.nums[0].value,'250');
+});
+test('כרטיס הזמנה: תוספת נכנסת לסיכום כסך הכול, והפחתה גדולה מההזמנה נעצרת',()=>{
+ const ask=(q,kind,word)=>[{text:`הזמנה 4790, ${word} ${q}`,raw:{requestKind:e('change',word),orderNumber:e('4790','הזמנה 4790'),requestedQuantity:e(q,String(q)),quantityKind:e(kind,`${word} ${q}`)}}];
+ let o=order({messages:ask(70,'additional','להוסיף'),records,answers:{press:0}});assert.equal(o.job.nums[0].value,'570');assert.match(o.next.text,/570 בסך הכול/);
+ o=order({messages:ask(700,'reduction','להוריד'),records,answers:{press:0}});assert.ok(o.job.nums[0].open);assert.equal(o.next.what,'ask');assert.match(o.next.text,/להפחית 700/);
+});
+test('כרטיס הזמנה: הקדמה מקבלת שעה, וקודם שואלים את ההפקה',()=>{
+ const messages=[{text:'הזמנה 4777, להקדים בשעתיים',raw:{requestKind:e('change','להקדים'),orderNumber:e('4777','הזמנה 4777'),deliveryTimeShift:e({direction:'earlier',minutes:120},'להקדים בשעתיים')}}];
+ const due=o=>o.job.facts.find(f=>f.label==='מועד');
+ let o=order({messages,records});assert.equal(o.next.id,'ready');assert.match(o.next.text,/12:00/);assert.match(due(o).value,/14:00/);assert.ok(due(o).bad);
+ o=order({messages,records,answers:{ready:0,ship:0}});assert.match(due(o).value,/12:00/);assert.match(o.next.text,/לשעה 12:00/);
+ o=order({messages,records,answers:{ready:1}});assert.ok(o.next.ends);assert.match(due(o).value,/14:00/);
 });

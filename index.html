@@ -72,6 +72,21 @@ select option{background:#fff;color:#0e1417}
 #title{font-size:clamp(27px,3.4vw,44px);font-weight:500;line-height:1.2;letter-spacing:-.01em;margin-top:6px;text-wrap:balance}
 #title:focus{outline:0}
 
+/* The job card: one big number to print, and the few facts the floor needs. */
+#job{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px 34px;margin:0 clamp(8px,2vw,28px);padding:22px 0 20px;border-bottom:1.5px dashed var(--edge);align-items:start}
+#nums{display:grid;gap:12px}
+#nums h3{font-size:15px;font-weight:500;color:var(--soft);margin:0 0 -8px}
+.big{font-size:clamp(48px,6.4vw,76px);font-weight:600;line-height:1.08;letter-spacing:-.03em}
+.big small{font-size:.34em;font-weight:500;letter-spacing:0;margin-inline-start:.4em;color:inherit}
+.several .big{font-size:clamp(34px,4.4vw,48px)}.several .big small{font-size:.5em}
+#nums .big.open{font-size:clamp(27px,3.4vw,36px);line-height:1.25;letter-spacing:-.01em;color:var(--mag)}
+#nums p,#facts span{font-size:15px;color:var(--soft)}
+#facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 18px;margin:0}
+#facts dt,#facts dd{margin:0;padding:6px 0;border-top:1px solid var(--line)}
+#facts dt:first-child,#facts dt:first-child+dd{border-top:0}
+#facts dt{font-size:15px;color:var(--soft);padding-top:7px}
+#facts dd{font-weight:500}#facts span{display:block;font-weight:400}
+#facts .bad span,#facts .bad.only{color:var(--mag);font-weight:500}
 #body{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"talk order" "reply order";grid-template-rows:auto 1fr;gap:26px 34px;padding:24px clamp(8px,2vw,28px)}
 #talk{grid-area:talk}
 #views{display:flex;gap:4px;background:var(--fill);border-radius:24px;padding:4px;margin-bottom:14px}
@@ -147,7 +162,7 @@ summary{cursor:pointer;font-weight:500;padding:12px 0}
 #runs{font-size:15px;color:var(--soft);margin-bottom:10px}
 pre{margin:0;max-height:420px;overflow:auto;background:var(--fill);border-radius:14px;padding:14px;font:13px/1.6 Consolas,Menlo,monospace}
 
-@container(max-width:680px){#body{grid-template-columns:minmax(0,1fr);grid-template-areas:"order" "talk" "reply";grid-template-rows:none}#msgs li{max-width:94%}}
+@container(max-width:680px){#job{grid-template-columns:minmax(0,1fr)}#body{grid-template-columns:minmax(0,1fr);grid-template-areas:"order" "talk" "reply";grid-template-rows:none}#msgs li{max-width:94%}}
 @media(max-width:760px){
  main{display:block;padding-inline:12px}
  header{padding:16px 16px 14px}
@@ -179,6 +194,7 @@ pre{margin:0;max-height:420px;overflow:auto;background:var(--fill);border-radius
   <article id="sheet">
    <div id="hero"><div class="meta"><h2 id="who"></h2><span id="kind"></span><span id="owner"></span><label id="moveL">להעביר אל <select id="move"></select></label></div>
    <h2 id="title" aria-live="polite" tabindex="-1"></h2></div>
+   <section id="job" aria-label="כרטיס ההזמנה"><div id="nums"></div><dl id="facts"></dl></section>
    <div id="body">
     <section id="order"><h3 id="rowsT"></h3><ul id="rows"></ul><p id="hint">לחיצה על פרט שהגיע מהלקוח מסמנת איפה הוא נכתב.</p></section>
     <section id="talk"><div id="views" role="group" aria-label="מה להציג"><button type="button" data-v="chat">השיחה</button><button type="button" data-v="page">מה הלקוח רואה</button></div><h3 id="talkT"></h3><ul id="msgs"></ul><div id="page"></div><input id="pick" type="file" accept=".pdf,application/pdf" aria-label="קובץ PDF לבדיקה" hidden></section>
@@ -199,7 +215,8 @@ pre{margin:0;max-height:420px;overflow:auto;background:var(--fill);border-radius
 </main>
 <script src="engine.js?v=3849f3580a"></script>
 <script src="pdfcheck.js?v=b1c8a05ba0"></script>
-<script src="triage.js?v=e7d00feba9"></script>
+<script src="orders.js?v=65c0d74cf7"></script>
+<script src="triage.js?v=7177783738"></script>
 <script src="recordings.js?v=21df497e16"></script>
 <script>
 {
@@ -214,12 +231,12 @@ const said=(m,question)=>({in:true,time:m.time,text:m.text,raw:m.runs[0],runs:m.
 
 // x.log is the whole chat. Everything on screen is worked out again from it after each step.
 const fresh=x=>{clearTimeout(x.timer);Object.assign(x,{log:[said(x.first)],used:0,answers:{},choices:{},waiting:false,closed:false,typing:false,handed:false,changed:false,draft:null,moved:null,sel:null,summed:false,page:{},view:'chat',edit:null,tries:0,checking:null,fileError:''});work(x)};
-// What was ordered, as the shop's own system would know it. The customer's file is compared with this.
-const ORDERED={mixed:{text:'חוברת של 24 עמודים בגודל A5',size:[148,210],pages:24,booklet:true},artwork:{text:'עלון של שני עמודים בגודל A5',size:[148,210],pages:2,booklet:false}};
+// What was ordered (orders.js). The customer's file is compared with this.
+const ordered=x=>PRINT_ORDERS[x.o.number]?.print;
 const A4=[210,297];
 const found=r=>(r.report??[]).map(f=>`<span class="find ${f.level}"><b>${f.level==='ok'?'תקין:':f.level==='bad'?'צריך לתקן:':'כדאי לבדוק:'}</b> ${esc(f.text)}</span>`).join('');
 const work=x=>{
- x.o=order({name:x.name,messages:x.log.filter(m=>m.in),answers:x.answers,choices:x.choices,page:x.page,waiting:x.waiting,closed:x.closed,handed:x.handed,to:x.moved?.[0]});
+ x.o=order({name:x.name,messages:x.log.filter(m=>m.in),answers:x.answers,choices:x.choices,page:x.page,waiting:x.waiting,closed:x.closed,handed:x.handed,to:x.moved?.[0],records:PRINT_ORDERS});
  x.owners=x.moved??x.o.owners;x.draft=x.o.next.type==='draft'?x.o.next.text:null;
  if(!x.o.rows.some(r=>r.id===x.sel&&r.range))x.sel=x.o.rows.find(r=>r.range)?.id??null;
 };
@@ -228,7 +245,7 @@ const items=R.items.map(m=>make(m));
 const rank=x=>x.o.urgent?0:x.o.mode==='sales'?2:1;
 items.sort((a,b)=>rank(a)-rank(b));
 let cur=Math.max(0,items.findIndex(x=>x.id==='reduce')),flt='',ready=false;
-$('about').textContent=R.recordedAt?`שיחות לדוגמה, עם תשובות אמיתיות של ${R.model} שהוקלטו מראש`:'עדיין אין הקלטות של המודל';
+$('about').textContent=R.recordedAt?`שיחות והזמנות לדוגמה, עם תשובות אמיתיות של ${R.model} שהוקלטו מראש`:'עדיין אין הקלטות של המודל';
 
 // Who should see it: the teams on the order, and whoever has to answer right now.
 const teams=x=>x.moved??[...new Set([...x.owners,...(x.o.next.team?[x.o.next.team]:[])])];
@@ -264,8 +281,8 @@ const client=x=>{
  const b=(a,t,k='go')=>`<button type="button" class="${k}" data-p="${a}">${t}</button>`;
  $('page').innerHTML=`<div class="top2"><p>${esc(x.name)}, הזמנה ${esc(x.o.number)}</p><h4 tabindex="-1">${esc(c.title)}</h4></div><ul>`+c.rows.map(r=>{
   const form=r.edit&&x.edit!==null,act=form?`<label>${r.edit.label} <input id="amount" type="number" inputmode="numeric" min="1" max="10000000" value="${esc(x.edit)}"></label>${b('save','לשלוח')}${b('cancel','ביטול','alt')}<span id="wrong" role="alert"></span>`:
-   r.edit?b('edit',r.state==='you'?'לכתוב את הכמות הנכונה':'לשנות כמות',r.state==='you'?'go':'alt'):r.file?x.checking?'<span role="status">בודקים את הקובץ…</span>':b('file',r.state==='us'?'להחליף קובץ':'לבחור קובץ PDF',r.state==='us'?'alt':'go')+(ORDERED[x.id]&&r.state!=='us'?b('sample',x.tries?'קובץ לדוגמה מתוקן':'קובץ לדוגמה','alt'):'')+(x.fileError?`<span id="wrong" role="alert">${esc(x.fileError)}</span>`:''):'';
-  const want=r.label==='הקובץ'&&ORDERED[x.id]?`<span>בהזמנה: ${esc(ORDERED[x.id].text)}</span>`:'';
+   r.edit?b('edit',r.state==='you'?'לכתוב את הכמות הנכונה':'לשנות כמות',r.state==='you'?'go':'alt'):r.file?x.checking?'<span role="status">בודקים את הקובץ…</span>':b('file',r.state==='us'?'להחליף קובץ':'לבחור קובץ PDF',r.state==='us'?'alt':'go')+(ordered(x)&&r.state!=='us'?b('sample',x.tries?'קובץ לדוגמה מתוקן':'קובץ לדוגמה','alt'):'')+(x.fileError?`<span id="wrong" role="alert">${esc(x.fileError)}</span>`:''):'';
+  const want=r.label==='הקובץ'&&ordered(x)?`<span>בהזמנה: ${esc(ordered(x).text)}</span>`:'';
   return `<li class="${r.state}"${r.label==='הקובץ'?' id="fileRow"':''}><i></i><div><span>${esc(r.label)}</span><strong>${esc(r.value)}</strong>${want}${found(r)}${r.note?`<span>${esc(r.note)}</span>`:''}${act?`<div class="act">${act}</div>`:''}</div></li>`}).join('')+
   `</ul><div class="end">${c.approve?`לסיכום: ${esc(c.summary)}.${b('approve','לאשר את ההזמנה')}`:c.rows.some(r=>r.label==='הקובץ')?'נבדקים רק הגודל, מספר העמודים והגלישה, ולא התוכן, הצבעים או הרזולוציה. הקובץ נשאר בדפדפן ולא עולה לשום מקום.':'כל מה שמשנים כאן מופיע מיד אצל בית הדפוס.'}</div>`;
 };
@@ -277,18 +294,19 @@ const acted=(x,text)=>{
 const attach=async(x,name,read)=>{
  const job=x.checking={};x.fileError='';client(x);
  let report;
- try{const spec=ORDERED[x.id];report=await PrintPdf.checkPdf(await read(),spec)}catch{report=[{level:'bad',code:'unreadable',text:'לא הצלחנו לקרוא את הקובץ'}]}
+ try{const spec=ordered(x);report=await PrintPdf.checkPdf(await read(),spec)}catch{report=[{level:'bad',code:'unreadable',text:'לא הצלחנו לקרוא את הקובץ'}]}
  if(x.checking!==job)return;
  x.checking=null;
  if(['not_pdf','too_big'].includes(report[0].code)){x.fileError=report[0].text+'.'+(x.page.file?` ${x.page.file} נשאר בהזמנה.`:'');if(items[cur]===x)client(x);return}
  x.tries++;delete x.answers.file;
- x.page={...x.page,file:name.length>60?name.slice(0,50)+'….pdf':name,report};
+ x.page={...x.page,file:name.length>60?name.slice(0,50)+'….pdf':name,report,version:(x.page.version??0)+1};
  acted(x,`צורף ${x.page.file}`);
 };
 const saveAmount=x=>{
  const n=Number($('amount').value),e=x.o.customer.rows.find(r=>r.edit).edit,bad=!Number.isSafeInteger(n)||n<1?'צריך מספר שלם, 1 או יותר.':n>1e7?'הכמות גדולה מדי. כדאי לבדוק אם נוספו אפסים.':n===e.current?'זו כבר הכמות בהזמנה.':'';
  if(bad){$('wrong').textContent=bad;$('amount').focus();return}
- if(e.current&&(n>=e.current*10||n*10<=e.current)&&x.sure!==n){x.sure=n;$('wrong').textContent=`${n.toLocaleString('en-US')} במקום ${e.current.toLocaleString('en-US')}? אם זה נכון, אפשר ללחוץ שוב על ״לשלוח״.`;return}
+ const from=e.current??(e.kind==='total'?e.base:null);
+ if(from&&(n>=from*10||n*10<=from)&&x.sure!==n){x.sure=n;$('wrong').textContent=`${n.toLocaleString('en-US')} במקום ${from.toLocaleString('en-US')}? אם זה נכון, אפשר ללחוץ שוב על ״לשלוח״.`;return}
  // A new amount cancels an earlier approval and goes back to production.
  x.page={...x.page,quantity:{value:n,kind:e.kind},since:x.log.filter(m=>m.in).length};
  x.edit=null;x.summed=false;x.changed=false;delete x.answers.press;delete x.answers.late;delete x.answers.confirm;
@@ -307,6 +325,12 @@ const open=isNew=>{
  $('hero').dataset.state=o.urgent&&!x.closed?'hot':o.mode==='order'&&(x.closed||n.type==='finish')&&!/בלי שינוי|אדם/.test(n.type==='done'?n.text:'')?'ready':'';
  $('rowsT').textContent=o.mode==='order'?'לפני שמדפיסים':talk?'לפני שעונים':'מה כתוב בהודעה';
  $('order').hidden=!o.rows.length;$('talkT').textContent='השיחה עם '+x.name;
+ const j=o.job;$('job').hidden=!j||x.typing;
+ if(j){
+  $('nums').className=j.nums.length>1?'several':'';
+  $('nums').innerHTML='<h3>להדפסה</h3>'+j.nums.map(q=>`<div>${q.open?`<div class="big open">${esc(q.open)}</div>`:`<div class="big">${esc(q.value)}<small>${esc(q.unit)}</small></div>`}<p>${esc(q.how)}</p></div>`).join('');
+  $('facts').innerHTML=j.facts.map(r=>`<dt>${esc(r.label)}</dt><dd class="${r.bad?r.note?'bad':'bad only':''}">${esc(r.value)}${r.note?`<span>${esc(r.note)}</span>`:''}</dd>`).join('');
+ }
  detail(x,isNew);client(x);
  const live=ready&&n.type==='wait'&&!x.typing&&x.used>=x.replies.length;
  $('reply').hidden=x.typing;$('draft').hidden=!d;$('draft').value=x.draft??'';$('drift').textContent=d?drift(x):'';$('live').hidden=!live;const unsure=d&&n.what==='confirm'&&x.summed;$('say').hidden=d&&!unsure;
@@ -385,7 +409,7 @@ $('page').onclick=e=>{
  if(a==='file'){$('pick').value='';$('pick').click();return}
  if(a==='sample'){
   // First a file with typical mistakes, then a corrected one. Both are real PDFs made on the spot.
-  const {size,pages}=ORDERED[x.id],again=x.tries>0;
+  const {size,pages}=ordered(x),again=x.tries>0;
   return attach(x,again?'file-fixed.pdf':'file.pdf',()=>PrintPdf.samplePdf(again?{size,pages,bleed:3}:{size:A4,pages:pages-1}));
  }
  x.answers.confirm=0;acted(x,'הסיכום אושר');
