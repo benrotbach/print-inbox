@@ -4,7 +4,7 @@
 
 ![תיבת הפניות](screenshots/desktop.png)
 
-[על הפרויקט](case-study.html)
+**[לפתוח את הדמו](https://benrotbach.github.io/print-inbox/)** · [על הפרויקט](https://benrotbach.github.io/print-inbox/case-study.html)
 
 ## איך זה עובד
 1. **המודל מצטט.** לכל פרט הוא מביא מילים מתוך ההודעה (`instructions.txt`, `server.mjs`).
