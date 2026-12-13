@@ -100,6 +100,8 @@ async function readPages(buffer){
  };
  walk(top.get('Pages'),{});
  if(!pages.length)throw fail('unreadable');
+ const count=get(get(top.get('Pages')).get('Count'));
+ if(typeof count==='number'&&count>pages.length)throw fail('cut');
  return pages;
 }
 
@@ -116,24 +118,25 @@ function checkPages(pages,spec){
  const extra=((first.w-spec.size[0])+(first.h-spec.size[1]))/4;
  // Many files have no marked cut line, only a page that is a few millimetres larger on every side.
  const grown=(first.bleed===null||first.bleed<.1)&&extra>=2&&extra<=6&&near(first.w-spec.size[0],first.h-spec.size[1],.8);
+ const dw=first.w-spec.size[0],dh=first.h-spec.size[1],marks=first.bleed===null&&dw>12&&dw<60&&near(dw,dh,3);
  const odd=pages.findIndex(p=>!same(p,[first.w,first.h]));
  if(odd>0)out.push({id:'size',level:'bad',text:`לא כל העמודים באותו גודל. עמוד 1 הוא ${called(first.w,first.h)}, ועמוד ${odd+1} הוא ${called(pages[odd].w,pages[odd].h)}`});
  else if(same(first,spec.size)||grown)out.push({id:'size',level:'ok',text:`הגודל מתאים: ${want}`});
  else if(spec.booklet&&near(first.w,spec.size[0]*2,2)&&near(first.h,spec.size[1],1.2))out.push({id:'size',level:'bad',text:`נראה שיש שני עמודים של ${want} על כל דף. צריך עמודים בודדים`});
  else if(same(first,[spec.size[1],spec.size[0]]))out.push({id:'size',level:'bad',text:`הקובץ שוכב לרוחב, וההזמנה היא ${want} לאורך`});
- else out.push({id:'size',level:'bad',text:`הקובץ בגודל ${called(first.w,first.h)}, וההזמנה היא ${want}`});
+ else out.push({id:'size',level:'bad',text:`הקובץ בגודל ${called(first.w,first.h)}, וההזמנה היא ${want}`+(marks?'. אם יש בו סימני חיתוך, צריך להגדיר בקובץ את גודל החיתוך (TrimBox)':'')});
 
  const pagesWord=k=>k===1?'עמוד אחד':k===2?'שני עמודים':`${k} עמודים`;
  if(n===spec.pages)out.push({id:'pages',level:'ok',text:`מספר העמודים מתאים: ${n}`});
  else out.push({id:'pages',level:'bad',text:`בקובץ ${pagesWord(n)}, ובהזמנה ${pagesWord(spec.pages)}${spec.booklet&&n%4?`. בחוברת מספר העמודים חייב להתחלק ב־4`:''}`});
 
  const least=first.bleed===null?null:Math.min(...pages.map(p=>p.bleed??0));
- if(grown)out.push(extra>=2.8?{id:'bleed',level:'ok',text:`נראה שיש שוליים לחיתוך: ${num(extra)} מ״מ מכל צד`}:{id:'bleed',level:'warn',text:`נראה שיש רק ${num(extra)} מ״מ לחיתוך, ובדרך כלל צריך 3`});
- else if(least!==null&&least>=2.8)out.push({id:'bleed',level:'ok',text:`מוגדרים שוליים לחיתוך: ${num(least)} מ״מ`});
- else out.push({id:'bleed',level:'warn',text:least>0.1?`מוגדרים רק ${num(least)} מ״מ לחיתוך, ובדרך כלל צריך 3`:'לא מוגדרים שוליים לחיתוך. זה חשוב אם יש צבע או תמונה עד הקצה'});
+ if(grown)out.push(extra>=2.8?{id:'bleed',level:'ok',text:`נראה שיש גלישה (בליד) של ${num(extra)} מ״מ מכל צד`}:{id:'bleed',level:'warn',text:`נראה שיש גלישה (בליד) של ${num(extra)} מ״מ בלבד, ובדרך כלל צריך 3`});
+ else if(least!==null&&least>=2.8)out.push({id:'bleed',level:'ok',text:`מוגדרת גלישה (בליד) של ${num(least)} מ״מ`});
+ else out.push({id:'bleed',level:'warn',text:least>0.1?`מוגדרת גלישה (בליד) של ${num(least)} מ״מ בלבד, ובדרך כלל צריך 3`:'לא מוגדרת גלישה (בליד). אם יש צבע או תמונה עד הקצה, הם צריכים להמשיך 3 מ״מ מעבר לקו החיתוך'});
  return out;
 }
-const problems={not_pdf:'זה לא קובץ PDF',locked:'הקובץ נעול, ולכן אי אפשר לבדוק אותו. אפשר לשמור אותו בלי סיסמה ולנסות שוב',too_big:'הקובץ גדול מדי לבדיקה כאן',unreadable:'לא הצלחנו לקרוא את הקובץ. כדאי לייצא אותו שוב כ־PDF'};
+const problems={cut:'חלק מהעמודים בקובץ חסרים. ייתכן שההעלאה או ההורדה נקטעה, וכדאי לשלוח אותו שוב',not_pdf:'זה לא קובץ PDF',locked:'הקובץ נעול, ולכן אי אפשר לבדוק אותו. אפשר לשמור אותו בלי סיסמה ולנסות שוב',too_big:'הקובץ גדול מדי לבדיקה כאן',unreadable:'לא הצלחנו לקרוא את הקובץ. כדאי לייצא אותו שוב כ־PDF'};
 async function checkPdf(buffer,spec){
  try{return checkPages(await readPages(buffer),spec)}
  catch(e){return [{id:'file',level:'bad',code:e.code in problems?e.code:'unreadable',text:problems[e.code]??problems.unreadable}]}

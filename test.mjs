@@ -133,7 +133,7 @@ test('הזמנה פתוחה: מהבקשה ועד שאדם מעביר להדפס�
  messages.push({question,text:'כן, הזמנה 4821. ובעצם תורידו 40',raw:{orderNumber:e('4821','הזמנה 4821'),requestedQuantity:e(40,'40'),quantityKind:e('reduction','תורידו 40'),correctsEarlier:e(true,'בעצם')}});
  o=order({messages});assert.equal(o.number,'4821');assert.equal(row(o,'quantity').value,'190 כוסות במקום 230');assert.match(row(o,'quantity').note,/עודכן, היה 30/);assert.equal(row(o,'quantity').at,1);
  assert.equal(o.next.type,'check');assert.match(o.next.text,/4821/);
- assert.equal(order({messages,answers:{press:1}}).next.what,'refuse');
+ assert.equal(order({messages,answers:{press:1}}).next.id,'late');
  const answers={press:0};o=order({messages,answers});assert.equal(o.next.what,'confirm');assert.match(o.next.text,/להפחית 40.*190.*זה נכון\?$/);
  messages.push({question:o.next.text,text:'כן, מעולה',raw:{confirmsSummary:e(true,'כן, מעולה')}});
  o=order({messages,answers});assert.equal(o.left,0);assert.deepEqual([o.next.type,o.next.label],['finish','להעביר להדפסה']);
@@ -223,4 +223,38 @@ test('ממצא בקובץ מגיע ללקוח, לגרפיקה ולטיוטה, ו
  o=order({messages,page,answers:{press:0,file:1}});assert.equal(o.next.type,'draft');assert.match(o.next.text,/A4, וההזמנה היא A5/);
  o=order({messages,page,answers:{press:0,file:0}});assert.ok(o.customer.approve);
  o=order({messages,page:{file:'file.pdf',report:[{level:'ok',text:'הגודל מתאים'}]},answers:{press:0}});assert.equal(row(o,'file').ok,false);assert.equal(o.customer.approve,false);
+});
+test('ההדפסה התחילה: ההפקה מחליטה, ולכל תשובה יש המשך',()=>{
+ const messages=[first,{text:'הזמנה 4821',raw:{orderNumber:e('4821','הזמנה 4821')}}];
+ let o=order({messages,answers:{press:1,late:0}});assert.equal(o.next.what,'confirm');
+ o=order({messages,answers:{press:1,late:1}});assert.equal(o.next.what,'refuse');assert.ok(o.next.ends);assert.match(o.next.text,/כבר התחילה, ולכן אי אפשר/);
+ o=order({messages,answers:{press:1,late:1},closed:true});assert.equal(o.next.text,'הבקשה נסגרה בלי שינוי.');assert.equal(o.customer.approve,false);
+});
+test('מוצר נוסף לא מגיע להדפסה לפני שהמפרט ידוע',()=>{
+ const messages=[{text:'הזמנה 5120, להוסיף 80 מחברות',raw:{requestKind:e('change','להוסיף'),orderNumber:e('5120','הזמנה 5120'),additionalProduct:e('מחברות','מחברות'),additionalProductQuantity:e(80,'80')}}];
+ let o=order({messages});assert.equal(o.next.id,'spec');assert.equal(o.next.team,'מכירות');
+ o=order({messages,answers:{spec:1}});assert.match(o.next.text,/הגודל, סוג הנייר/);assert.ok(!o.next.ends);
+ o=order({messages,answers:{spec:1},waiting:true});assert.equal(o.next.resume.id,'spec');
+ o=order({messages,answers:{spec:0}});assert.equal(o.next.id,'stock');
+ o=order({messages,answers:{spec:0,stock:0}});assert.equal(o.next.what,'confirm');
+});
+test('קובץ עם ממצא: ברירת המחדל היא להחזיר, ואישור חריג נשאר גלוי',()=>{
+ const messages=[{text:'הזמנה 4790, תקנו את עמוד 3',raw:{requestKind:e('change','תקנו'),revisionPage:e(3,'עמוד 3'),orderNumber:e('4790','הזמנה 4790')}}];
+ const page={file:'file.pdf',report:[{level:'bad',text:'הקובץ בגודל A4, וההזמנה היא A5'}]};
+ let o=order({messages,page,answers:{press:0}});assert.equal(o.next.options[o.next.primary],'להחזיר ללקוח');
+ o=order({messages,page,answers:{press:0,file:0}});assert.equal(row(o,'file').value,'אושר למרות הממצא');assert.match(o.customer.rows.find(r=>r.label==='הקובץ').value,/למרות הממצא/);
+ o=order({messages,page,answers:{press:0,file:1},waiting:true});assert.equal(o.next.resume.id,'file');
+});
+test('תלונה נשארת פתוחה אחרי ההעברה, ומועד שנכתב לא מוצג כחסר',()=>{
+ const messages=[{text:'חצי מהכרטיסים חתוכים עקום. האירוע מחר בבוקר',raw:{requestKind:e('complaint','חתוכים עקום')}}];
+ let o=order({messages});assert.ok(o.rows.some(r=>r.value==='מחר בבוקר'&&r.ok));assert.ok(!o.rows.some(r=>r.label.startsWith('מתי צריך')));
+ o=order({messages,handed:true,to:'הפקה'});assert.ok(o.urgent);assert.equal(o.next.type,'handed');assert.equal(o.title,'תלונה דחופה, מחכה להפקה');
+ assert.equal(order({messages,handed:true,closed:true}).next.type,'done');
+ const past=order({messages:[{text:'קיבלתי היום כרטיסים חתוכים עקום',raw:{requestKind:e('complaint','חתוכים עקום')}}]});assert.ok(past.rows.some(r=>r.label.startsWith('מתי צריך')));
+});
+test('בדיקת PDF: קובץ קטוע וסימני חיתוך',async()=>{
+ const cut=pdf('1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Kids[3 0 R 4 0 R]/Count 2>>endobj 3 0 obj<</Type/Page/MediaBox[0 0 420 595]>>endobj trailer<</Root 1 0 R>>');
+ assert.equal((await checkPdf(cut,booklet))[0].code,'cut');
+ assert.match((await checkPdf(samplePdf({size:[170,232],pages:24}),booklet))[0].text,/סימני חיתוך/);
+ assert.doesNotMatch((await checkPdf(samplePdf({size:[210,297],pages:24}),booklet))[0].text,/סימני חיתוך/);
 });
