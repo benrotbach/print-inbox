@@ -96,7 +96,7 @@ test('פריט נפרד עובר למכירות בלי לעדכן את כמות 
 test('השרת מגיש רק את נכסי מקרה הבוחן המורשים ובסוג התוכן הנכון',async()=>{
  const app=await startServer({provider:async()=>{throw Error('Unexpected model call');}});
  try{
-  for(const [path,type] of [['case-study.html','text/html; charset=utf-8'],['pdfcheck.js','text/javascript; charset=utf-8'],['fonts/rubik-hebrew.woff2','font/woff2'],['fonts/rubik-latin.woff2','font/woff2'],...['desktop','mixed','customer','card','mobile-list','mobile-order'].map(name=>[`screenshots/${name}.png`,'image/png'])]){
+  for(const [path,type] of [['case-study.html','text/html; charset=utf-8'],['pdfcheck.js','text/javascript; charset=utf-8'],['fonts/rubik-hebrew.woff2','font/woff2'],['fonts/rubik-latin.woff2','font/woff2'],...['desktop','mixed','customer','card','brief','mobile-list','mobile-order'].map(name=>[`screenshots/${name}.png`,'image/png'])]){
    const res=await fetch(`${app.url}/${path}`);
    assert.equal(res.status,200,path);assert.equal(res.headers.get('content-type'),type,path);
    const body=Buffer.from(await res.arrayBuffer());assert.ok(body.length>0,path);
@@ -280,4 +280,30 @@ test('כרטיס הזמנה: הקדמה מקבלת שעה, וקודם שואלי
  let o=order({messages,records});assert.equal(o.next.id,'ready');assert.match(o.next.text,/12:00/);assert.match(due(o).value,/14:00/);assert.ok(due(o).bad);
  o=order({messages,records,answers:{ready:0,ship:0}});assert.match(due(o).value,/12:00/);assert.match(o.next.text,/לשעה 12:00/);
  o=order({messages,records,answers:{ready:1}});assert.ok(o.next.ends);assert.match(due(o).value,/14:00/);
+});
+// Looking back: every change request in the demo must still end in a full brief, with a source on each line.
+test('בריף: כל בקשת שינוי בדמו מסתיימת בבריף מלא, ועד אז הוא מסומן כטיוטה',async()=>{
+ await import('./recordings.js');
+ const items=globalThis.PRINT_RECORDINGS.items,seen=[];
+ for(const item of items){
+  const messages=[item,...(item.replies??[])].map((m,i)=>({text:m.text,time:m.time,raw:m.runs[0],receivedAt:m.receivedAt,question:i?'מה מספר ההזמנה?':undefined}));
+  const state={answers:{},choices:{},page:{}},run=()=>order({name:item.name,messages,records,spec:{size:'A5',paper:'80 גרם',file:'a.pdf'},...state});
+  let o=run();if(o.mode!=='order')continue;
+  for(let i=0;i<9&&o.next.type!=='finish';i++){
+   assert.equal(o.brief.final,false);assert.match(o.brief.state,/^טיוטה/);assert.equal(o.brief.open.length,o.left);assert.ok(o.brief.open.every(r=>r.who&&r.value));
+   if(o.next.type==='choose')state.choices[o.next.id]=0;else if(o.next.type==='check')state.answers[o.next.id]=0;else state.answers.confirm=0;
+   o=run();
+  }
+  const b=o.brief;seen.push(o.number);assert.equal(o.next.type,'finish',item.name);assert.equal(b.final,true);assert.equal(b.open.length,0);
+  assert.ok(b.job.nums.every(n=>n.value&&n.unit));for(const l of ['מועד'])assert.ok(b.job.facts.some(f=>f.label===l));assert.ok(b.job.facts.some(f=>f.label.startsWith('קובץ')));
+  assert.ok(b.agreed.length&&b.agreed.every(r=>r.value&&r.source),item.name);assert.ok(b.signed.some(r=>r.label==='אישור של הלקוח'));assert.ok(b.signed.every(r=>r.source));
+ }
+ assert.deepEqual(seen.sort(),['4777','4790','4802','4821','5120']);
+});
+test('בריף: מזהיר על הדפסה שהתחילה, על קובץ שאושר למרות ממצא ועל פער בכמות, ונעלם בסירוב',()=>{
+ const messages=[{text:'הזמנה 4790 של 480 חוברות, להוסיף 70 ולהחליף קובץ. שכולם יהיו זהים',time:'10:00',raw:{requestKind:e('change','להוסיף'),orderNumber:e('4790','הזמנה 4790'),previousQuantity:e(480,'480'),requestedQuantity:e(70,'70'),quantityKind:e('additional','להוסיף 70'),fileChange:e('replacement','להחליף קובץ'),uniformity:e('same','שכולם יהיו זהים')}}];
+ const base={messages,records,choices:{base:0},page:{file:'x.pdf',version:1,report:[{level:'bad',code:'size',text:'הקובץ קטן'}]}};
+ const b=order({...base,answers:{press:1,late:0,file:0,confirm:0}}).brief,care=b.care.join(' ');
+ assert.equal(b.final,true);assert.match(care,/מה כבר הודפס/);assert.match(care,/העותקים יהיו זהים/);assert.match(care,/480.*500/);assert.match(care,/למרות הממצא: הקובץ קטן/);assert.match(care,/הגרסה הקודמת/);
+ assert.equal(order({...base,answers:{press:1,late:1}}).brief,null);
 });

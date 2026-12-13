@@ -165,9 +165,9 @@ function collisions(f,conflicts){
  return out;
 }
 
-function order({name='',messages,answers={},choices={},page={},waiting=false,closed=false,handed=false,to:picked=null,records={},timeZone='Asia/Jerusalem'}){
+function order({name='',messages,answers={},choices={},page={},waiting=false,closed=false,handed=false,to:picked=null,records={},spec=null,timeZone='Asia/Jerusalem'}){
  const merged=globalThis.PrintEngine.mergeThread(messages),f={...merged.fields};
- const record=records[f.orderNumber?.value]??null,said=f.previousQuantity;
+ const record=records[f.orderNumber?.value]??null,said=f.previousQuantity,said0=said?.value;
  const clash=collisions(f,merged.conflicts).filter(c=>!(c.id==='quantity'&&page.quantity));
  if(record){
   if(f.product)f.product={...f.product,value:record.unit};
@@ -207,6 +207,8 @@ function order({name='',messages,answers={},choices={},page={},waiting=false,clo
  const check=(id,team,label,question,options)=>checks.push({id,team,label,question,options});
  rows.push({id:'number',label:'מספר ההזמנה',ok:!!number,value:number??'',...source('orderNumber')});
  let card,ask=[],hour=null;
+ // "Everything is known" is not enough to print by, so the size, the paper and the file are written down.
+ const specText=spec?`גודל: ${spec.size}. נייר: ${spec.paper}. קובץ: ${spec.file}`:'';
  if(kind==='status_question'){
   card={kind:'שאלת סטטוס',owners:['שירות']};
   if(!number)ask.push('מה מספר ההזמנה?');
@@ -248,7 +250,7 @@ function order({name='',messages,answers={},choices={},page={},waiting=false,clo
    {label:faults.length?'להחזיר ללקוח':'עוד לא',ok:false,resume:'הגיע קובץ חדש',value:'עוד אין קובץ שאפשר להדפיס',text:faults.length?`בדקנו את הקובץ של ${the}, וצריך לתקן אותו לפני ההדפסה. ${faults.join('. ')}. אפשר לשלוח קובץ מתוקן?`:`עוד חסר לנו קובץ סופי שאפשר להדפיס עבור ${the}. אפשר לשלוח אותו שוב?`,then:'מחכים לקובץ סופי.'}]);
   // Nothing in the chat can close this one: size and paper are asked in the first reply and often left unanswered.
   if(has('תוספת להזמנה'))check('spec','מכירות','מפרט המוצר הנוסף',`ידוע הכול כדי להדפיס ${rows.find(r=>r.id==='extra').value}? גודל, נייר וקובץ.`,[
-   {label:'הכול ידוע',ok:true,value:'גודל, נייר וקובץ ידועים'},
+   {label:'הכול ידוע',ok:true,value:specText||'גודל, נייר וקובץ ידועים'},
    {label:'חסרים פרטים',ok:false,resume:'הפרטים הגיעו',value:'חסרים גודל, נייר או קובץ',text:`כדי להדפיס ${rows.find(r=>r.id==='extra').value} חסרים לנו עוד פרטים: הגודל, סוג הנייר וקובץ מוכן להדפסה. אפשר לשלוח?`,then:'מחכים לפרטים של המוצר הנוסף.'}]);
   if(has('תוספת להזמנה'))check('stock','מכירות','זמינות ומחיר',`אפשר לספק ${rows.find(r=>r.id==='extra').value}, והמחיר סוכם?`,[
    {label:'כן, סוכם',ok:true,value:'סוכם'},
@@ -282,9 +284,32 @@ function order({name='',messages,answers={},choices={},page={},waiting=false,clo
  else if(missing)next=waiting?{type:'wait',text:'מחכים לתשובה של הלקוח.'}:{type:'draft',what:'ask',text:!change?`${hi}נבדוק ונעדכן. ${ask.join(' ')}`:last?`${hi}תודה. כדי להתקדם חסר לנו עוד משהו. ${ask.join(' ')}`:card.draft.replace(/^היי, /,hi)};
  else if(pending)next={type:'check',id:pending.id,team:pending.team,primary:pending.id==='file'&&faults.length?1:0,title:`שאלה ל${pending.team}`,text:pending.question,options:pending.options.map(o=>o.label)};
  else if(!change)next={type:'draft',what:'answer',text:hi+checks[0].options[answers.state].text};
- else if(!yes)next=waiting?{type:'wait',text:'מחכים לאישור של הלקוח.'}:{type:'draft',what:'confirm',text:`${hi}בדקנו, ואפשר לשנות. לסיכום, ב${the}: ${and(card.got.map(g=>g==='לעדכן את הקובץ'?'להדפיס לפי הקובץ החדש':g.replace(/ להזמנה$/,'')))}. זה נכון?`};
- else next={type:'finish',label:finish,text:'כל הפרטים סגורים. אדם מבית הדפוס מאשר את הצעד הזה, אף פעם לא המערכת.'};
+ else if(!yes)next=waiting?{type:'wait',text:'מחכים לאישור של הלקוח.'}:{type:'draft',what:'confirm',text:`${hi}בדקנו, ואפשר לשנות. לסיכום, ב${the}: ${and(card.got.map(g=>g==='לעדכן את הקובץ'?'להדפיס לפי הקובץ החדש':g.replace(/ להזמנה$/,'')))}.${answers.spec===0&&specText?` הפרטים של ${v('additionalProduct')??'המוצר הנוסף'}: ${specText}.`:''} זה נכון?`};
+ else next={type:'finish',label:finish,text:'כל הפרטים סגורים. קוראים את הבריף, ואז אדם מבית הדפוס מאשר. המערכת אף פעם לא מאשרת.'};
  const left=rows.filter(r=>!r.ok).length;
+
+ // The brief the floor works by. Every line says where it came from, and whatever is still open stays on it as open.
+ function briefOf(){
+  const said=r=>r.range&&r.at!==undefined?`${name||'הלקוח'}${messages[r.at].time?`, ${messages[r.at].time}`:''}: ״${messages[r.at].text.slice(...r.range).trim()}״`:'';
+  const settled=clash.filter(c=>choices[c.id]!==undefined),chosen=c=>c.options[choices[c.id]].label;
+  const agreed=rows.filter(r=>r.ok&&['quantity','fix','extra','delivery'].includes(r.id)).map(r=>{
+   const c=settled.find(c=>(c.row??c.id)===r.id),move=r.id==='delivery';
+   const granted=!move||checks.filter(c=>['ready','ship'].includes(c.id)).every(c=>c.options[answers[c.id]]?.ok);
+   return {label:r.label,value:r.value,source:r.id==='quantity'&&page.quantity?'הלקוח עדכן בדף ההזמנה':c&&c.id!=='base'?`אדם מבית הדפוס בחר: ${chosen(c)}`:said(r),...(granted?{}:{skip:true})}}).filter(r=>!r.skip);
+  const signed=checks.filter(c=>c.options[answers[c.id]]?.ok).map(c=>({label:c.label,value:c.id==='spec'?'הכול ידוע':c.options[answers[c.id]].value,source:c.team+(c.id==='file'&&page.file?`, לפי ${page.file}`:'')}));
+  if(yes)signed.push({label:'אישור של הלקוח',value:'הסיכום אושר',source:said(rows.find(r=>r.id==='confirm'))||(page.approved?'הלקוח אישר בדף ההזמנה':'אדם מבית הדפוס סימן שהלקוח אישר')});
+  const open=rows.filter(r=>!r.ok).map(r=>({label:r.label,value:r.value,who:r.clash?'אדם מבית הדפוס':checks.find(c=>c.id===r.id)?.team??'הלקוח'}));
+  const care=[];
+  if(answers.press===1&&answers.late===0)care.push('ההדפסה התחילה לפני השינוי. לפני שממשיכים, לבדוק מה כבר הודפס ולפי איזה קובץ.');
+  if(f.uniformity)care.push(v('uniformity')==='same'?'הלקוח דורש שכל העותקים יהיו זהים.':'ללקוח מתאים שהעותקים יתחלקו בין שתי גרסאות.');
+  for(const c of settled)if(c.id==='base')care.push(`הלקוח זכר ${num.format(said0)}, ובהזמנה היה רשום ${num.format(record.quantity)}. אדם בחר: ${chosen(c)}.`);
+  if(checks.some(c=>c.id==='file')){
+   care.push('הגרסה הקודמת של הקובץ לא בתוקף.');
+   if(answers.file===0)for(const r of report)if(r.level!=='ok')care.push(`${r.level==='bad'?'הגרפיקה אישרה למרות הממצא':'כדאי לבדוק בקובץ'}: ${r.text}.`);
+  }
+  return {title:delivers?'בריף למסירה':'בריף להדפסה',final:!left,done:closed,number,name,job,agreed,signed,open,care,
+   state:closed?(delivers?'המסירה עודכנה לפי הבריף הזה':'ההזמנה עברה להדפסה לפי הבריף הזה'):!left?'כל הפרטים סגורים, מחכה לאישור של אדם':`טיוטה, ${delivers?'עוד לא לעדכן':'לא להדפיס'} לפיה`};
+ }
 
  // The same order as the customer sees it: what waits for them, what the shop is checking, and one approval.
  let customer=null;
@@ -301,7 +326,7 @@ function order({name='',messages,answers={},choices={},page={},waiting=false,clo
    page.file&&answers.file===undefined&&faults.length?{label:'הקובץ',state:'you',value:page.file,note:'אפשר לצרף קובץ מתוקן, או לחכות לתשובה של הגרפיקה',report,file:open}:
    page.file&&answers.file===undefined?{label:'הקובץ',state:'us',value:page.file,note:'הגיע, הגרפיקה בודקת',report,file:open}:
    {label:'הקובץ',state:'you',value:answers.file===1?'צריך קובץ אחר':'מחכים לקובץ המתוקן',note:answers.file===1?'הגרפיקה בדקה, ואי אפשר להדפיס את הקובץ הקודם':'הוא נבדק מיד כשמצרפים אותו',...(answers.file===1?{report}:{}),file:open});
-  if(checks.some(c=>c.id==='spec'))list.push({label:'פרטי המוצר הנוסף',state:answers.spec===0?'ok':answers.spec===1?'you':'us',value:answers.spec===0?'הכול ידוע':answers.spec===1?'חסרים גודל, נייר או קובץ. אפשר לכתוב לנו בשיחה':'המכירות בודקות אם חסר משהו'});
+  if(checks.some(c=>c.id==='spec'))list.push({label:'פרטי המוצר הנוסף',state:answers.spec===0?'ok':answers.spec===1?'you':'us',value:answers.spec===0?specText||'הכול ידוע':answers.spec===1?'חסרים גודל, נייר או קובץ. אפשר לכתוב לנו בשיחה':'המכירות בודקות אם חסר משהו'});
   const ours=checks.filter(c=>!['file','spec'].includes(c.id)),done=ours.every(c=>c.options[answers[c.id]]?.ok),no=!!refused?.final;
   if(ours.length)list.push({label:'הבדיקה של בית הדפוס',state:done?'ok':'us',value:no?refused.value:done?'אפשר לבצע':'עוד בודקים'});
   const mine=list.filter(r=>r.state==='you').length;
@@ -320,7 +345,7 @@ function order({name='',messages,answers={},choices={},page={},waiting=false,clo
   if(extra&&!over){
    const unit=v('additionalProduct')??'מוצר נוסף';
    nums.push(extra.ok?{value:num.format(v('additionalProductQuantity')),unit,how:'נוסף להזמנה'}:{open:unit,how:'הכמות חסרה'});
-   facts.push({label:unit,value:answers.spec===0?'גודל, נייר וקובץ ידועים':'חסרים גודל, נייר וקובץ',bad:answers.spec!==0});
+   facts.push({label:unit,value:answers.spec===0?specText||'גודל, נייר וקובץ ידועים':'חסרים גודל, נייר וקובץ',bad:answers.spec!==0});
   }
   const agreed=move&&checks.filter(c=>['ready','ship'].includes(c.id)).every(c=>c.options[answers[c.id]]?.ok),due=record.due+(record.time?`, ${record.time}`:'');
   facts.push({label:'מועד',...(!move||over?{value:due}:agreed?{value:hour?`${record.due}, ${hour}`:move.value,note:hour?`עודכן, היה ${record.time}`:`במקום ${due}`}:{value:due,note:`ביקשו ${hour??move.value}, עוד לא אושר`,bad:true})});
@@ -331,7 +356,8 @@ function order({name='',messages,answers={},choices={},page={},waiting=false,clo
   }else facts.push({label:extra&&!over?`קובץ ה${record.unit}`:'קובץ',value:`גרסה ${record.version}`,note:'נבדקה ואושרה'});
   job={nums,facts};
  }
- return {customer,job,mode:change?'order':'status',kind:card.kind,owners:card.owners,urgent:false,number,rows,left,ignored,fields:f,next,
+ const brief=job&&change&&!refused?.final?briefOf():null;
+ return {customer,job,brief,mode:change?'order':'status',kind:card.kind,owners:card.owners,urgent:false,number,rows,left,ignored,fields:f,next,
   title:closed?next.text.slice(0,-1):!left?(change?'הכול סגור':'אפשר לענות'):left===1?'נשאר דבר אחד לסגור':left===2?'נשארו שני דברים לסגור':`נשארו ${left} דברים לסגור`};
 }
 globalThis.PrintTriage=Object.freeze({triage,order,locate});
