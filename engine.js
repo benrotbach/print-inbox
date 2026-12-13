@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 // VALIDATION_CORE_BEGIN
-const fields=Object.freeze(['requestKind','product','previousQuantity','requestedQuantity','quantityKind','revisionPage','revisionDetail','fileChange','uniformity','deliveryMethod','deliveryDate','deliveryTime','relativeDate','previousDeliveryDate','deliveryTimeShift','additionalProduct','additionalProductQuantity']);
+const fields=Object.freeze(['requestKind','product','previousQuantity','requestedQuantity','quantityKind','revisionPage','revisionDetail','fileChange','uniformity','deliveryMethod','deliveryDate','deliveryTime','relativeDate','previousDeliveryDate','deliveryTimeShift','additionalProduct','additionalProductQuantity','orderNumber','correctsEarlier','confirmsSummary']);
 const empty=()=>Object.fromEntries(fields.map(k=>[k,null]));
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const record=o=>o!==null&&typeof o==='object'&&!Array.isArray(o);
@@ -59,9 +59,24 @@ function wholeNumericQuote(original,snippet){
  }
  return false;
 }
-function validateExtraction({text,input,fields:proposed}={}){
+const orderId=v=>typeof v==='string'&&/^[0-9]{1,12}$/u.test(v);
+const marker=v=>v===true;
+Object.assign(rules,{orderNumber:orderId,correctsEarlier:marker,confirmsSummary:marker});
+const orderLabel=/(?:מספר\s+(?:ה)?הזמנה|(?:ה)?הזמנה(?:\s+(?:מס(?:פר|["'])|שלי))?)/u;
+const orderIdQuestion=/(?:(?:מה|איזה|שלח(?:ו|י)?|תשלח(?:ו|י)?|אפשר לקבל|נא לציין|אפשר לציין|יש לך)\s+(?:לנו\s+)?(?:את\s+)?(?:מספר|מס["'])\s+(?:ה)?הזמנה|^(?:מספר|מס["'])\s+(?:ה)?הזמנה\s*\?$)/u;
+function orderEvidence(original,snippet,id,question){
+ const token=new RegExp(`(?<![\\p{L}\\p{N}])${id}(?![\\p{L}\\p{N}]|[.,/:-]\\d)`,'u');
+ if(!token.test(snippet)||!wholeNumericQuote(original,snippet))return false;
+ const label=new RegExp(`(?<!\\p{L})${orderLabel.source}\\s*(?:[:#=-]\\s*)?(?:הוא\\s+)?${id}(?![\\p{L}\\p{N}]|[.,/:-]\\d)`,'u');
+ return label.test(original)||(orderIdQuestion.test(question)&&new RegExp(`^(?:כן[,.]?\\s+)?#?${id}[.!]?$`,'u').test(original));
+}
+const correctionCue=/(?<!\p{L})(?:ו?(?:בעצם|טעיתי|טעינו|התכוונתי|התכוונו|מתקן|מתקנת|מתקנים)|(?:רק\s+)?תיקון\s+למה\s+ש(?:אמרתי|כתבתי)|במקום\s+מה\s+ש(?:אמרתי|כתבתי))(?!\p{L})/u;
+const summaryQuestion=/(?:(?:זה|הכל|הכול|הסיכום)\s+(?:נכון|מדויק|מאושר)|(?:נכון|מדויק|מאושר)\s*\?|(?:אפשר|ניתן|אפשר בבקשה)\s+לאשר\s+(?:את\s+)?(?:הסיכום|הפרטים)|(?:אתה מאשר|את מאשרת|אתם מאשרים)\s+(?:את\s+)?(?:הסיכום|הפרטים)|(?:לסיכום|סיכום|נסכם)[^?]*\?)/u;
+const affirmativeSummary=/^(?:כן|נכון|מדויק|בדיוק|מאשר(?:ת|ים)?(?:\s+את\s+(?:הסיכום|הפרטים))?|זה\s+(?:נכון|מדויק)|הכ(?:ו)?ל\s+נכון)(?:[,.!]?\s+(?:נכון|בדיוק|מאשר(?:ת|ים)?(?:\s+את\s+(?:הסיכום|הפרטים))?|זה\s+(?:נכון|מדויק)|תודה(?: רבה)?|הכ(?:ו)?ל\s+נכון))*[.!]?$/u;
+function validateExtraction({text,input,fields:proposed,question}={}){
  const verified=empty(), ignored=[];
  const original=typeof text==='string'?normalized(text):'';
+ const context=typeof question==='string'&&question.length<=1000?normalized(question):'';
  const box=input??proposed;
  if(!record(box))return {fields:verified,ignored};
  for(const key of fields){
@@ -71,6 +86,7 @@ function validateExtraction({text,input,fields:proposed}={}){
   const snippet=quoteForComparison(entry.evidence);
   const incompatibleAddition=key==='quantityKind'&&entry.value==='additional'&&((reductionCue.test(snippet)&&!additionCue.test(snippet))||(reductionCue.test(original)&&!additionCue.test(original)));
   if(!snippet||!original.includes(snippet)||incompatibleAddition||(numericEvidenceFields.has(key)&&(!hasNumberEvidence(snippet,entry.value)||!wholeNumericQuote(original,snippet)))){ignored.push(key);continue;}
+  if((key==='orderNumber'&&!orderEvidence(original,snippet,entry.value,context))||(key==='correctsEarlier'&&!correctionCue.test(snippet))||(key==='confirmsSummary'&&(!summaryQuestion.test(context)||!affirmativeSummary.test(original)||!affirmativeSummary.test(snippet)))){ignored.push(key);continue;}
   const v=entry.value;
   verified[key]={value:dateValid(v)?{day:v.day,month:v.month,year:v.year}:validShift(v)?{direction:v.direction,minutes:v.minutes}:typeof v==='string'?v.trim():v,evidence:entry.evidence,source:'extracted'};
  }
@@ -109,5 +125,57 @@ function resolveMissingYear(date,time,clock){
  }
  return date;
 }
-globalThis.PrintEngine=Object.freeze({fields,validateExtraction,receiptClock,calculatedDate,resolveMissingYear});
+const equivalentProducts=new Map(Object.entries({כוסות:'כוס',חוברות:'חוברת',מחברות:'מחברת',מעטפות:'מעטפה',מדבקות:'מדבקה',תוויות:'תווית',חולצות:'חולצה',דגלים:'דגל',שלטים:'שלט',פנקסים:'פנקס',סימניות:'סימנייה',סימניה:'סימנייה',כרטיסים:'כרטיס',תיקים:'תיק',פליירים:'פלייר'}));
+function sameValue(key,a,b){
+ if(key==='product'){
+  const canonical=v=>normalized(v).split(' ').map(word=>{const bare=word.replace(/^ה(?=\p{L}{2})/u,'');return equivalentProducts.get(bare)??bare;}).join(' ');
+  return canonical(a)===canonical(b);
+ }
+ return JSON.stringify(a)===JSON.stringify(b);
+}
+function mergeThread(messages){
+ const merged=empty(), conflicts=[], ignored=[];
+ delete merged.correctsEarlier;
+ const quantityFields=['requestedQuantity','quantityKind'];
+ const dateFields=['deliveryDate','relativeDate'];
+ messages.forEach(({text,raw,question},message)=>{
+  const validated=validateExtraction({text,input:raw,question});
+  for(const field of validated.ignored)ignored.push({field,message});
+  const next=validated.fields, correction=next.correctsEarlier?.value===true;
+  let changed=false;
+  const conflict=(field,prior,entry)=>{conflicts.push({field,current:prior.value,proposed:entry.value,message,evidence:entry.evidence});changed=true;};
+  const set=(key,entry,prior=merged[key])=>{
+   if(prior&&sameValue(key,prior.value,entry.value))return;
+   merged[key]={...entry,message,...(prior?{updated:true,previousValue:prior.value}:{})};changed=true;
+  };
+  const quantityConflict=quantityFields.some(key=>next[key]&&merged[key]&&!sameValue(key,merged[key].value,next[key].value));
+  if(quantityConflict&&!correction){
+   for(const key of quantityFields)if(next[key]&&merged[key]&&!sameValue(key,merged[key].value,next[key].value))conflict(key,merged[key],next[key]);
+  }else for(const key of quantityFields)if(next[key])set(key,next[key]);
+  for(const key of dateFields){
+   const entry=next[key];if(!entry)continue;
+   const other=dateFields.find(field=>field!==key), prior=merged[key]??merged[other];
+   if(merged[other]&&merged[other].message!==message){
+    if(!correction){conflict(key,prior,entry);continue;}
+    merged[other]=null;set(key,entry,prior);continue;
+   }
+   if(prior&&merged[key]&&!sameValue(key,prior.value,entry.value)&&!correction)conflict(key,prior,entry);
+   else set(key,entry,merged[key]);
+  }
+  for(const key of fields){
+   if(['correctsEarlier','confirmsSummary',...quantityFields,...dateFields].includes(key)||!next[key])continue;
+   const entry=next[key], prior=merged[key];
+   if(key==='requestKind'){
+    if(prior?.value==='complaint'||(prior?.value==='change'&&['other','status_question'].includes(entry.value)))continue;
+    if(entry.value==='complaint'){set(key,entry);continue;}
+   }
+   if(prior&&!sameValue(key,prior.value,entry.value)&&!correction)conflict(key,prior,entry);
+   else set(key,entry);
+  }
+  if(changed)merged.confirmsSummary=null;
+  if(next.confirmsSummary&&(!changed||message===0))merged.confirmsSummary={...next.confirmsSummary,message};
+ });
+ return {fields:merged,conflicts,ignored};
+}
+globalThis.PrintEngine=Object.freeze({fields,validateExtraction,mergeThread,receiptClock,calculatedDate,resolveMissingYear});
 })();

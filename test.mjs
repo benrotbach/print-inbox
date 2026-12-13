@@ -5,6 +5,66 @@ import './engine.js';import './triage.js';
 import {startServer,FIELD_NAMES} from './server.mjs';
 const {triage,locate}=globalThis.PrintTriage,e=(value,evidence)=>({value,evidence});
 const reduce='האם אפשר להוריד 30 כוסות מההזמנה שלי של 230?';
+const {validateExtraction,mergeThread}=globalThis.PrintEngine;
+const turn=(text,raw,question)=>({text,raw,question,receivedAt:'2026-12-13T10:00:00+02:00'});
+const change=turn(reduce,{requestKind:e('change','להוריד'),product:e('כוסות','כוסות'),requestedQuantity:e(30,'30'),quantityKind:e('reduction','להוריד'),previousQuantity:e(230,'230')});
+const summaryQuestion='סיכום: להפחית 30 כוסות. זה נכון?';
+
+test('שרשור שומר מספר הזמנה, פעולה וכמות קודמת ומעדכן את הכמות עם מקור',()=>{
+ const result=mergeThread([change,turn('כן, הזמנה 4821. ובעצם תורידו 40',{orderNumber:e('4821','הזמנה 4821'),correctsEarlier:e(true,'בעצם'),requestedQuantity:e(40,'40')},'מה מספר ההזמנה?')]);
+ assert.deepEqual(result.fields.requestedQuantity,{value:40,evidence:'40',source:'extracted',message:1,updated:true,previousValue:30});
+ assert.equal(result.fields.quantityKind.value,'reduction');assert.equal(result.fields.previousQuantity.value,230);assert.equal(result.fields.orderNumber.value,'4821');
+ assert.ok(!result.fields.correctsEarlier);assert.deepEqual(result.conflicts,[]);assert.deepEqual(result.ignored,[]);
+});
+test('מספר הזמנה נשמר כמחרוזת ומחייב מספר שלם והקשר מתאים',()=>{
+ const valid=(text,value,evidence,question)=>validateExtraction({text,question,input:{orderNumber:e(value,evidence)}});
+ assert.equal(valid('מספר הזמנה 004821','004821','004821').fields.orderNumber.value,'004821');
+ assert.equal(valid('004821','004821','004821','מה מספר ההזמנה?').fields.orderNumber.value,'004821');
+ for(const [text,value,quote,question] of [['מספר הזמנה 0048219','004821','004821'],['כמות 4821','4821','4821'],['עמוד 4821','4821','4821'],['תאריך 20/12','20','20'],['מספר הזמנה 1234567890123','1234567890123','1234567890123'],['4821',4821,'4821','מה מספר ההזמנה?'],['טלפון 0541234567','0541234567','0541234567','מה מספר ההזמנה?'],['054-1234567','1234567','1234567','מה מספר ההזמנה?'],['4821','4821','4821'],['כן','4821','4821','האם מספר ההזמנה הוא 4821?']])assert.deepEqual(valid(text,value,quote,question).ignored,['orderNumber'],text);
+});
+test('לפנייה עם שתי כמויות אין חיבור אוטומטי ומילות תוספת אינן תיקון',()=>{
+ const separate=mergeThread([turn('תוסיפו 30',{requestedQuantity:e(30,'30'),quantityKind:e('additional','תוסיפו')}),turn('תוסיפו עוד 50',{requestedQuantity:e(50,'50'),quantityKind:e('additional','תוסיפו'),correctsEarlier:e(true,'עוד')})]);
+ assert.equal(separate.fields.requestedQuantity.value,30);assert.equal(separate.fields.requestedQuantity.message,0);
+ assert.deepEqual(separate.conflicts,[{field:'requestedQuantity',current:30,proposed:50,message:1,evidence:'50'}]);assert.deepEqual(separate.ignored,[{field:'correctsEarlier',message:1}]);
+ const mixed=mergeThread([change,turn('תוסיפו 50',{requestedQuantity:e(50,'50'),quantityKind:e('additional','תוסיפו')})]);
+ assert.equal(mixed.fields.quantityKind.value,'reduction');assert.equal(mixed.fields.requestedQuantity.value,30);
+});
+test('תיקון מחליף תאריך יחסי במפורש ולהפך',()=>{
+ const relative=turn('רביעי',{relativeDate:e('wednesday','רביעי')});
+ const absolute=turn('בעצם 25/12',{correctsEarlier:e(true,'בעצם'),deliveryDate:e({day:25,month:12,year:null},'25/12')});
+ const updated=mergeThread([relative,absolute]);assert.equal(updated.fields.relativeDate,null);assert.equal(updated.fields.deliveryDate.previousValue,'wednesday');
+ const conflict=mergeThread([relative,turn('25/12',{deliveryDate:absolute.raw.deliveryDate})]);assert.equal(conflict.fields.deliveryDate,null);assert.equal(conflict.conflicts[0].current,'wednesday');
+ const back=mergeThread([relative,absolute,turn('טעיתי, חמישי',{correctsEarlier:e(true,'טעיתי'),relativeDate:e('thursday','חמישי')})]);assert.equal(back.fields.deliveryDate,null);assert.deepEqual(back.fields.relativeDate.previousValue,{day:25,month:12,year:null});
+});
+test('כוס וכוסות אינן סתירה; סטטוס לא דורס שינוי ותלונה גוברת',()=>{
+ const status=turn('מה הסטטוס של הכוס?',{requestKind:e('status_question','מה הסטטוס'),product:e('כוס','כוס')});
+ const current=mergeThread([change,status]);assert.equal(current.fields.requestKind.value,'change');assert.equal(current.fields.product.value,'כוסות');assert.deepEqual(current.conflicts,[]);
+ const complaint=turn('הגיע מוצר פגום',{requestKind:e('complaint','מוצר פגום')});assert.equal(mergeThread([change,status,complaint,change]).fields.requestKind.value,'complaint');
+});
+test('אישור סיכום דורש הקשר, נשלל בהסתייגות ונמחק בשינוי או סתירה מאוחרים',()=>{
+ const yes=turn('כן, זה נכון',{confirmsSummary:e(true,'כן, זה נכון')},summaryQuestion);
+ assert.equal(mergeThread([change,yes]).fields.confirmsSummary.value,true);
+ for(const reply of [turn('כן, זה נכון',yes.raw),turn('כן', {confirmsSummary:e(true,'כן')},'מה מספר ההזמנה?'),turn('כן, אבל לא בטוח',{confirmsSummary:e(true,'כן')},summaryQuestion),turn('כן, תורידו 40',{confirmsSummary:e(true,'כן')},summaryQuestion),turn('כן', {confirmsSummary:e(true,'זה נכון')},summaryQuestion)]){
+  const result=mergeThread([change,reply]);assert.equal(result.fields.confirmsSummary,null);assert.deepEqual(result.ignored,[{field:'confirmsSummary',message:1}]);
+ }
+ for(const next of [turn('בעצם 40',{correctsEarlier:e(true,'בעצם'),requestedQuantity:e(40,'40')}),turn('40',{requestedQuantity:e(40,'40')})])assert.equal(mergeThread([change,yes,next]).fields.confirmsSummary,null);
+ assert.equal(mergeThread([change,yes,change]).fields.confirmsSummary.value,true);
+});
+test('להודעה אחת יש אותם ערכים מאומתים מלבד הסמן המקומי לתיקון',()=>{
+ const expected=validateExtraction({text:change.text,input:change.raw}).fields;
+ const actual=mergeThread([change]);
+ for(const key of FIELD_NAMES){if(key==='correctsEarlier')continue;assert.deepEqual(actual.fields[key],expected[key]?{...expected[key],message:0}:null,key);}
+});
+test('question מגיע לספק המדומה בלבד כהקשר ולא כמקור ראיה',async()=>{
+ const calls=[];const app=await startServer({provider:async (...args)=>{calls.push(args);return {orderNumber:e('4821','4821')};}});
+ try{
+  const post=async(text,question)=>{const r=await fetch(app.url+'/api/extract',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,question,fictional:true})});return [r.status,await r.json()];};
+  assert.equal((await post('4821','א'.repeat(1001)))[0],400);assert.equal((await post('4821',42))[0],400);assert.equal(calls.length,0);
+  const [status,valid]=await post('4821','מה מספר ההזמנה?');assert.equal(status,200);assert.equal(valid.validated.fields.orderNumber.value,'4821');assert.equal(calls[0][2],'מה מספר ההזמנה?');
+  const [,invalid]=await post('כן','האם ההזמנה היא 4821?');assert.deepEqual(invalid.validated.ignored,['orderNumber']);
+  assert.deepEqual((await post('4821'))[1].validated.ignored,['orderNumber']);
+ }finally{await app.close()}
+});
 
 test('הפחתה: 230 פחות 30, לעולם לא תוספת',()=>{
  const raw={requestKind:e('change','להוריד 30'),requestedQuantity:e(30,'30'),quantityKind:e('reduction','להוריד 30'),previousQuantity:e(230,'230')};
