@@ -178,7 +178,8 @@ test('דף הלקוח: קובץ, כמות ואישור מעדכנים את או�
  o=order({messages,page});assert.equal(o.next.id,'press');assert.equal(row(o,'quantity').value,'להוסיף 70');assert.match(row(o,'file').value,/file\.pdf/);assert.match(o.customer.title,/בית הדפוס בודק/);
  o=order({messages,page,answers:{press:0,file:1}});assert.equal(o.customer.rows.find(r=>r.file).value,'צריך קובץ אחר');
  const answers={press:0,file:0};o=order({messages,page,answers});assert.ok(o.customer.approve);assert.match(o.customer.summary,/70/);assert.notEqual(o.next.type,'finish');
- o=order({messages,page,answers:{...answers,confirm:0}});assert.equal(o.next.type,'finish');assert.equal(o.customer.approve,false);
+ o=order({messages,page,answers:{...answers,confirm:0}});assert.equal(o.next.type,'wait','אישור הסיכום לא מאשר את תוכן הקובץ');assert.ok(o.next.content);assert.ok(o.customer.approve);assert.match(o.customer.content,/עמוד 3/);
+ o=order({messages,page:{...page,content:{by:'page',time:'11:20'}},answers:{...answers,confirm:0}});assert.equal(o.next.type,'finish');assert.equal(o.customer.approve,false);
 });
 test('דף הלקוח: כמות חדשה מבטלת אישור שניתן קודם בשיחה',()=>{
  const messages=[first,{text:'הזמנה 4821',raw:{orderNumber:e('4821','הזמנה 4821')}},{question:'לסיכום, 200 כוסות. זה נכון?',text:'כן',raw:{confirmsSummary:e(true,'כן')}}],answers={press:0};
@@ -289,9 +290,9 @@ test('בריף: כל בקשת שינוי בדמו מסתיימת בבריף מל
   const messages=[item,...(item.replies??[])].map((m,i)=>({text:m.text,time:m.time,raw:m.runs[0],receivedAt:m.receivedAt,question:i?'מה מספר ההזמנה?':undefined}));
   const state={answers:{},choices:{},page:{}},run=()=>order({name:item.name,messages,records,spec:{size:'A5',paper:'80 גרם',file:'a.pdf'},...state});
   let o=run();if(o.mode!=='order')continue;
-  for(let i=0;i<9&&o.next.type!=='finish';i++){
+  for(let i=0;i<12&&o.next.type!=='finish';i++){
    assert.equal(o.brief.final,false);assert.match(o.brief.state,/^טיוטה/);assert.equal(o.brief.open.length,o.left);assert.ok(o.brief.open.every(r=>r.who&&r.value));
-   if(o.next.type==='choose')state.choices[o.next.id]=0;else if(o.next.type==='check')state.answers[o.next.id]=0;else state.answers.confirm=0;
+   if(o.next.type==='choose')state.choices[o.next.id]=0;else if(o.next.type==='check')state.answers[o.next.id]=0;else if(o.next.content)state.page={content:{by:'page',time:'11:20'}};else state.answers.confirm=0;
    o=run();
   }
   const b=o.brief;seen.push(o.number);assert.equal(o.next.type,'finish',item.name);assert.equal(b.final,true);assert.equal(b.open.length,0);
@@ -302,8 +303,23 @@ test('בריף: כל בקשת שינוי בדמו מסתיימת בבריף מל
 });
 test('בריף: מזהיר על הדפסה שהתחילה, על קובץ שאושר למרות ממצא ועל פער בכמות, ונעלם בסירוב',()=>{
  const messages=[{text:'הזמנה 4790 של 480 חוברות, להוסיף 70 ולהחליף קובץ. שכולם יהיו זהים',time:'10:00',raw:{requestKind:e('change','להוסיף'),orderNumber:e('4790','הזמנה 4790'),previousQuantity:e(480,'480'),requestedQuantity:e(70,'70'),quantityKind:e('additional','להוסיף 70'),fileChange:e('replacement','להחליף קובץ'),uniformity:e('same','שכולם יהיו זהים')}}];
- const base={messages,records,choices:{base:0},page:{file:'x.pdf',version:1,report:[{level:'bad',code:'size',text:'הקובץ קטן'}]}};
+ const base={messages,records,choices:{base:0},page:{file:'x.pdf',version:1,report:[{level:'bad',code:'size',text:'הקובץ קטן'}],content:{by:'staff',time:'10:30'}}};
  const b=order({...base,answers:{press:1,late:0,file:0,confirm:0}}).brief,care=b.care.join(' ');
  assert.equal(b.final,true);assert.match(care,/מה כבר הודפס/);assert.match(care,/העותקים יהיו זהים/);assert.match(care,/480.*500/);assert.match(care,/למרות הממצא: הקובץ קטן/);assert.match(care,/הגרסה הקודמת/);
  assert.equal(order({...base,answers:{press:1,late:1}}).brief,null);
+});
+test('מועד אחרון: מופיע בהודעה, ואישור באיחור חוזר להפקה במקום לעבור להדפסה',()=>{
+ const messages=[{text:'הזמנה 4802, להחליף קובץ',time:'10:30',raw:{requestKind:e('change','להחליף'),orderNumber:e('4802','הזמנה 4802'),fileChange:e('replacement','להחליף קובץ')}}],answers={press:0,file:0};
+ const due=o=>o.job.facts.find(f=>f.label==='מועד');
+ let o=order({messages,records,answers,now:'10:40'});assert.equal(o.next.what,'confirm');assert.match(o.next.text,/צריך את האישור עד היום, 13\.12, 10:50/);assert.match(o.next.text,/שקראת ובדקת את כל הקובץ/);assert.doesNotMatch(o.next.core,/10:50/);assert.match(o.customer.until,/10:50/);
+ o=order({messages,records,answers,now:'10:55'});assert.match(o.next.text,/כבר עבר/);
+ const page=time=>({approvedAt:'10:45',content:{by:'page',time}}),yes={...answers,confirm:0};
+ assert.equal(order({messages,records,answers:yes,page:page('10:50')}).next.type,'finish','בדיוק במועד זה עדיין בזמן');
+ o=order({messages,records,answers:yes,page:page('10:57')});assert.equal(o.next.id,'due');assert.equal(o.next.options.length,2);assert.ok(due(o).bad);assert.equal(o.brief.final,false);
+ o=order({messages,records,answers:{...yes,due:0},page:page('10:57')});assert.equal(o.next.type,'finish');assert.equal(due(o).value,'יום שני, 14.12');assert.match(o.brief.care.join(' '),/10:57.*ההפקה אישרה/);
+ const late={...page('10:57'),newDue:'יום שלישי, 15.12'};
+ o=order({messages,records,answers:{...yes,due:1},page:late});assert.equal(o.next.what,'refuse');assert.match(o.next.text,/15\.12.*מתאים לך/);assert.equal(o.customer.offer,'');assert.equal(o.brief.open[0].who,'הלקוח');
+ o=order({messages,records,answers:{...yes,due:1},page:late,waiting:true});assert.equal(o.customer.offer,'יום שלישי, 15.12');assert.equal(o.next.resume.set,2);
+ o=order({messages,records,answers:{...yes,due:2},page:late});assert.equal(o.next.type,'finish');assert.equal(due(o).value,'יום שלישי, 15.12');assert.match(due(o).note,/היה יום שני/);
+ o=order({messages,records,answers:{...yes,due:1},page:late,waiting:true,closed:true});assert.match(o.next.text,/טיפול של אדם/);assert.equal(o.brief,null);
 });

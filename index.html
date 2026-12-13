@@ -115,7 +115,7 @@ select option{background:#fff;color:#0e1417}
  :root{color-scheme:light}@page{size:A4;margin:14mm}
  body:has(#brief[open])>:not(#brief){display:none!important}
  body:has(#brief[open]){background:#fff}
- #brief{position:static;width:auto;max-width:none;max-height:none;overflow:visible;padding:0;border-radius:0;margin:0}
+ #brief{position:static;width:auto;max-width:none;max-height:none;overflow:visible;padding:0;border-radius:0;margin:0;zoom:.8}
  #briefAct{display:none}.bhead,.care{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  #brief section,#brief dd,#brief dt{break-inside:avoid}
 }
@@ -149,6 +149,9 @@ select option{background:#fff;color:#0e1417}
 #drift:not(:empty){margin-top:8px;font-size:15px}
 #wrong{color:var(--mag);font-size:15px;flex-basis:100%}
 #page .end{padding:14px 10px 8px;font-size:15px;color:var(--soft)}
+.until{padding:12px 10px 0;font-size:15px;font-weight:500}
+#page .read{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start;margin-top:12px;padding:12px 14px;border:1.5px solid var(--edge);border-radius:14px;color:var(--ink);cursor:pointer}
+#page .read input{width:22px;height:22px;min-height:0;margin:1px 0 0;accent-color:var(--cyan)}
 #page .end .go{width:100%;min-height:52px;font-size:17px;margin-top:10px}#order{grid-area:order}#reply{grid-area:reply}
 #reply{scroll-margin:16px}#replyT:focus{outline:0}
 h3{font-size:18px;font-weight:600;line-height:1.3;margin-bottom:12px}
@@ -249,8 +252,8 @@ pre{margin:0;max-height:420px;overflow:auto;background:var(--fill);border-radius
 <dialog id="brief" aria-labelledby="briefT"><div id="briefIn"></div><div class="act" id="briefAct"></div></dialog>
 <script src="engine.js?v=3849f3580a"></script>
 <script src="pdfcheck.js?v=b1c8a05ba0"></script>
-<script src="orders.js?v=65c0d74cf7"></script>
-<script src="triage.js?v=56bec42a0d"></script>
+<script src="orders.js?v=4f1fe58b6b"></script>
+<script src="triage.js?v=21c98ece09"></script>
 <script src="recordings.js?v=21df497e16"></script>
 <script>
 {
@@ -270,7 +273,7 @@ const ordered=x=>PRINT_ORDERS[x.o.number]?.print;
 const A4=[210,297];
 const found=r=>(r.report??[]).map(f=>`<span class="find ${f.level}"><b>${f.level==='ok'?'תקין:':f.level==='bad'?'צריך לתקן:':'כדאי לבדוק:'}</b> ${esc(f.text)}</span>`).join('');
 const work=x=>{
- x.o=order({name:x.name,messages:x.log.filter(m=>m.in),answers:x.answers,choices:x.choices,page:x.page,waiting:x.waiting,closed:x.closed,handed:x.handed,to:x.moved?.[0],records:PRINT_ORDERS,spec:x.spec});
+ x.o=order({name:x.name,messages:x.log.filter(m=>m.in),answers:x.answers,choices:x.choices,page:x.page,waiting:x.waiting,closed:x.closed,handed:x.handed,to:x.moved?.[0],records:PRINT_ORDERS,spec:x.spec,now:x.log.at(-1).time});
  x.owners=x.moved??x.o.owners;x.draft=x.o.next.type==='draft'?x.o.next.text:null;
  if(!x.o.rows.some(r=>r.id===x.sel&&r.range))x.sel=x.o.rows.find(r=>r.range)?.id??null;
 };
@@ -318,7 +321,7 @@ const client=x=>{
    r.edit?b('edit',r.state==='you'?'לכתוב את הכמות הנכונה':'לשנות כמות',r.state==='you'?'go':'alt'):r.file?x.checking?'<span role="status">בודקים את הקובץ…</span>':b('file',r.state==='us'?'להחליף קובץ':'לבחור קובץ PDF',r.state==='us'?'alt':'go')+(ordered(x)&&r.state!=='us'?b('sample',x.tries?'קובץ לדוגמה מתוקן':'קובץ לדוגמה','alt'):'')+(x.fileError?`<span id="wrong" role="alert">${esc(x.fileError)}</span>`:''):'';
   const want=r.label==='הקובץ'&&ordered(x)?`<span>בהזמנה: ${esc(ordered(x).text)}</span>`:'';
   return `<li class="${r.state}"${r.label==='הקובץ'?' id="fileRow"':''}><i></i><div><span>${esc(r.label)}</span><strong>${esc(r.value)}</strong>${want}${found(r)}${r.note?`<span>${esc(r.note)}</span>`:''}${act?`<div class="act">${act}</div>`:''}</div></li>`}).join('')+
-  `</ul><div class="end">${c.approve?`לסיכום: ${esc(c.summary)}.${b('approve','לאשר את ההזמנה')}`:c.rows.some(r=>r.label==='הקובץ')?'נבדקים רק הגודל, מספר העמודים והגלישה, ולא התוכן, הצבעים או הרזולוציה. הקובץ נשאר בדפדפן ולא עולה לשום מקום.':'כל מה שמשנים כאן מופיע מיד אצל בית הדפוס.'}</div>`;
+  `</ul>${c.until?`<p class="until">${esc(c.until)}</p>`:''}<div class="end">${c.offer?`המועד החדש שההפקה אישרה: ${esc(c.offer)}.${b('due','לאשר את המועד החדש')}`:c.approve?`${c.summed?'':`לסיכום: ${esc(c.summary)}.`}${c.content?`<label class="read"><input type="checkbox" id="read"><span>${esc(c.content)}</span></label><span id="wrong" role="alert"></span>`:''}${b('approve',c.summed?'לאשר את הקובץ':'לאשר את ההזמנה')}`:c.rows.some(r=>r.label==='הקובץ')?'נבדקים רק הגודל, מספר העמודים והגלישה, ולא התוכן, הצבעים או הרזולוציה. הקובץ נשאר בדפדפן ולא עולה לשום מקום.':'כל מה שמשנים כאן מופיע מיד אצל בית הדפוס.'}</div>`;
 };
 const acted=(x,text)=>{
  clearTimeout(x.timer);x.log.push({event:true,time:later(x.log.at(-1).time,2),text:'בדף ההזמנה: '+text});
@@ -332,8 +335,8 @@ const attach=async(x,name,read)=>{
  if(x.checking!==job)return;
  x.checking=null;
  if(['not_pdf','too_big'].includes(report[0].code)){x.fileError=report[0].text+'.'+(x.page.file?` ${x.page.file} נשאר בהזמנה.`:'');if(items[cur]===x)client(x);return}
- x.tries++;delete x.answers.file;
- x.page={...x.page,file:name.length>60?name.slice(0,50)+'….pdf':name,report,version:(x.page.version??0)+1};
+ x.tries++;delete x.answers.file;delete x.answers.due;
+ x.page={...x.page,file:name.length>60?name.slice(0,50)+'….pdf':name,report,content:null,version:(x.page.version??0)+1};
  acted(x,`צורף ${x.page.file}`);
 };
 const saveAmount=x=>{
@@ -342,8 +345,8 @@ const saveAmount=x=>{
  const from=e.current??(e.kind==='total'?e.base:null);
  if(from&&(n>=from*10||n*10<=from)&&x.sure!==n){x.sure=n;$('wrong').textContent=`${n.toLocaleString('en-US')} במקום ${from.toLocaleString('en-US')}? אם זה נכון, אפשר ללחוץ שוב על ״לשלוח״.`;return}
  // A new amount cancels an earlier approval and goes back to production.
- x.page={...x.page,approved:false,quantity:{value:n,kind:e.kind},since:x.log.filter(m=>m.in).length};
- x.edit=null;x.summed=false;x.changed=false;delete x.answers.press;delete x.answers.late;delete x.answers.confirm;
+ x.page={...x.page,approved:false,newDue:'',quantity:{value:n,kind:e.kind},since:x.log.filter(m=>m.in).length};
+ x.edit=null;x.summed=false;x.changed=false;delete x.answers.press;delete x.answers.late;delete x.answers.confirm;delete x.answers.due;
  acted(x,`${e.kind==='additional'?'הכמות להוספה':e.kind==='reduction'?'הכמות להפחתה':'הכמות'} עודכנה ל־${n}`);
 };
 let seen=true;
@@ -367,16 +370,16 @@ const open=isNew=>{
  }
  $('openBrief').hidden=!o.brief;$('openBrief').textContent=o.brief?.final?'לפתוח את הבריף הסופי':'לפתוח את הבריף';
  detail(x,isNew);client(x);
- const live=ready&&n.type==='wait'&&!x.typing&&x.used>=x.replies.length;
+ const live=ready&&n.type==='wait'&&!n.content&&!x.typing&&x.used>=x.replies.length;
  $('reply').hidden=x.typing;$('draft').hidden=!d;$('draft').value=x.draft??'';$('drift').textContent=d?drift(x):'';$('live').hidden=!live;const unsure=d&&n.what==='confirm'&&x.summed;$('say').hidden=d&&!unsure;
  $('replyT').textContent=d?`טיוטת תשובה ל${x.name}`:n.type==='wait'?'בהמתנה':n.type==='finish'?'מוכן':n.type==='done'?(o.mode==='sales'?'הועבר':'נסגר'):n.type==='handed'?'מחכה לטיפול':n.type==='handoff'?(x.owners[0]==='בדיקה ידנית'?'אדם קורא וממשיך':`ממשיכים ב${x.owners.join(' וב')}`):n.title;
  $('next').textContent=`לצעד הבא: ${$('replyT').textContent}`;jump();
  const recorded=n.type==='wait'&&!live&&!x.typing;
- $('say').textContent=unsure?(x.changed?'הסיכום שנשלח היה שונה מההזמנה, ולכן האישור לא נספר. צריך לשלוח סיכום נכון.':'בתשובה אין אישור ברור של הסיכום. כדאי לקרוא אותה לפני שממשיכים.'):(n.text??'')+(recorded&&o.customer?.approve?' בדמו אפשר לאשר במקומו בלשונית ״מה הלקוח רואה״.':'')+(n.type==='done'||recorded?' זו הדגמה, ושום דבר לא נשלח.':'');
+ $('say').textContent=unsure?(x.changed?'הסיכום שנשלח היה שונה מההזמנה, ולכן האישור לא נספר. צריך לשלוח סיכום נכון.':'בתשובה אין אישור ברור של הסיכום. כדאי לקרוא אותה לפני שממשיכים.'):(n.text??'')+(recorded&&(o.customer?.approve||o.customer?.offer)?' בדמו אפשר לאשר במקומו בלשונית ״מה הלקוח רואה״.':'')+(n.type==='done'||recorded?' זו הדגמה, ושום דבר לא נשלח.':'');
  const b=(a,t,c='go')=>`<button type="button" class="${c}" data-a="${a}">${esc(t)}</button>`;
- $('act').innerHTML=(n.id==='spec'?specForm:'')+(d?b('send','לאשר ולשלוח')+b('edit','לערוך את התשובה','alt'):
+ $('act').innerHTML=(n.id==='spec'?specForm:n.id==='due'?dueForm:'')+(d?b('send','לאשר ולשלוח')+b('edit','לערוך את התשובה','alt'):
   n.options?n.options.map((t,i)=>[i,t]).sort(([i],[j])=>(j===n.primary)-(i===n.primary)).map(([i,t])=>b(i,t,n.type==='check'&&i===n.primary?'go':'alt')).join(''):
-  n.type==='handed'?b('close','לסמן שהטיפול הסתיים'):n.resume?b('resume',n.resume.label,'alt')+(live?b('answer','לבדוק עם המודל'):''):n.close?b('close',n.close,'alt'):
+  n.type==='handed'?b('close','לסמן שהטיפול הסתיים'):n.content?b('content','הלקוח אישר בכתב','alt'):n.resume?b('resume',n.resume.label,'alt')+(n.close?b('close',n.close,'alt'):'')+(live?b('answer','לבדוק עם המודל'):''):n.close?b('close',n.close,'alt'):
   n.type==='finish'?(o.brief?b('brief','לקרוא את הבריף ולאשר'):b('close',n.label)):n.type==='handoff'?b('hand',manual?'להעביר לבדיקה':'להעביר ל'+x.owners.join(' ול')):
   live?b('answer','לבדוק עם המודל'):'')+(unsure&&!x.changed?b('confirmed','הלקוח אישר','alt'):'')+(x.log.length>1||x.closed||x.handed||Object.keys(x.answers).length?b('again','להתחיל את השיחה מחדש','quiet'):'');
  const ins=x.log.filter(m=>m.in);
@@ -385,6 +388,7 @@ const open=isNew=>{
 };
 // What the floor needs to know about an added product. Filled with an example, because the demo has no sales team.
 const specForm='<div id="spec"><p>הפרטים כאן הם לדוגמה, ואפשר לשנות אותם. הם נכנסים לבריף.</p>'+[['size','גודל','‎14.8 על 21 ס״מ'],['paper','נייר','כריכה 300 גרם, פנים 80 גרם'],['file','קובץ','notebook-logo.pdf']].map(([k,t,v])=>`<label>${t}<input data-s="${k}" maxlength="80" value="${v}"></label>`).join('')+'<span id="wrong" role="alert"></span></div>';
+const dueForm='<div id="spec"><p>אם צריך מועד חדש, ההפקה כותבת אותו כאן. זה תאריך לדוגמה.</p><label>מועד<input id="newDue" maxlength="60" value="יום שלישי, 15.12"></label><span id="wrong" role="alert"></span></div>';
 // The brief: the same order on one page, to read before approving and to print for the floor.
 const brief=()=>{
  const x=items[cur],b=x?.o.brief;if(!b)return;
@@ -417,7 +421,7 @@ const receive=(x,m)=>{
 const digits=t=>[...new Set((t.replace(/(\d),(?=\d{3})/g,'$1').match(/\d+/g)??[]))];
 const drift=x=>{
  if(x.o.next.what!=='confirm')return '';
- const a=digits(x.o.next.text),b=digits(x.draft??''),extra=b.filter(n=>!a.includes(n)),gone=a.filter(n=>!b.includes(n));
+ const a=digits(x.o.next.text),b=digits(x.draft??''),extra=b.filter(n=>!a.includes(n)),gone=digits(x.o.next.core).filter(n=>!b.includes(n));
  return extra.length||gone.length?`הסיכום לא תואם להזמנה. ${[extra.length&&`נוסף: ${extra.join(', ')}`,gone.length&&`חסר: ${gone.join(', ')}`].filter(Boolean).join('. ')}. עריכת התשובה לא משנה את ההזמנה, ולכן אישור של הלקוח לא ייספר.`:'';
 };
 const send=x=>{
@@ -439,19 +443,26 @@ $('act').onclick=async e=>{
   if(empty){$('wrong').textContent='צריך למלא גודל, נייר וקובץ. אם משהו חסר, לבחור ״חסרים פרטים״.';empty.focus();return}
   x.spec=Object.fromEntries(f.map(i=>[i.dataset.s,i.value.trim()]));
  }
+ if(a==='1'&&x.o.next.id==='due'){
+  const t=$('newDue').value.trim();if(!t){$('wrong').textContent='צריך לכתוב את המועד החדש.';$('newDue').focus();return}
+  x.page={...x.page,newDue:t};
+ }
  if(a==='edit'){const t=$('draft');t.focus();t.setSelectionRange(t.value.length,t.value.length);return}
  if(a==='answer')return answer(x);
  if(a==='again')fresh(x);
  else if(a==='resume'){
-  const id=x.o.next.resume.id;delete x.answers[id];
-  if(id==='file')x.page={...x.page,file:undefined,report:undefined};
+  const {id,set}=x.o.next.resume;if(set===undefined)delete x.answers[id];else x.answers[id]=set;
+  if(id==='file')x.page={...x.page,file:undefined,report:undefined,content:null};
   x.waiting=false;work(x);
  }
  else{
   if(a==='close')x.closed=true;
   // Sales is where this product stops. Anything else stays open until a person has dealt with it.
   else if(a==='hand')x[x.o.mode==='sales'?'closed':'handed']=true;
-  else if(a==='confirmed')x.answers.confirm=0;
+  else if(a==='confirmed'){x.answers.confirm=0;x.page={...x.page,approvedAt:x.log.at(-1).time}}
+  else if(a==='content'){
+   const at=later(x.log.at(-1).time,2);x.page={...x.page,content:{by:'staff',time:at}};x.log.push({event:true,time:at,text:'בית הדפוס סימן: הלקוח אישר בכתב את תוכן הקובץ'});
+  }
   else (x.o.next.type==='choose'?x.choices:x.answers)[x.o.next.id]=+a;
   x.waiting=false;work(x);
  }
@@ -482,7 +493,13 @@ $('page').onclick=e=>{
   const {size,pages}=ordered(x),again=x.tries>0;
   return attach(x,again?'file-fixed.pdf':'file.pdf',()=>PrintPdf.samplePdf(again?{size,pages,bleed:3}:{size:A4,pages:pages-1}));
  }
- x.answers.confirm=0;x.page={...x.page,approved:true};acted(x,'הסיכום אושר');
+ const at=later(x.log.at(-1).time,2);
+ if(a==='due'){x.answers.due=2;return acted(x,'המועד החדש אושר')}
+ const c=x.o.customer;
+ if(c.content&&!$('read').checked){$('wrong').textContent='צריך לקרוא את הקובץ ולסמן שבדקת אותו.';$('read').focus();return}
+ x.page={...x.page,...(c.summed?{}:{approved:true,approvedAt:at}),...(c.content?{content:{by:'page',time:at}}:{})};
+ if(!c.summed)x.answers.confirm=0;
+ acted(x,c.summed?'תוכן הקובץ אושר':c.content?'הסיכום ותוכן הקובץ אושרו':'הסיכום אושר');
 };
 $('pick').onchange=e=>{
  const f=e.target.files[0],x=items[cur];if(!f||!x.o.customer)return;
