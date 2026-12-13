@@ -21,6 +21,33 @@ test('סוג חסר או ציטוט מומצא עוברים לאדם בלי טי
 test('פנייה מעורבת מגיעה לשתי מחלקות',()=>{const c=triage({text:'טעות בעמוד 3. ותוסיפו עוד 50 עותקים',raw:{requestKind:e('change','ותוסיפו'),revisionPage:e(3,'בעמוד 3'),requestedQuantity:e(50,'50'),quantityKind:e('additional','תוסיפו עוד 50')}});assert.deepEqual(c.owners,['הפקה','גרפיקה'])});
 test('הקדמה היא הפרש ולא שעה',()=>{const c=triage({text:'אפשר להקדים בשעתיים?',raw:{requestKind:e('change','להקדים'),deliveryTimeShift:e({direction:'earlier',minutes:120},'להקדים בשעתיים')}});assert.match(c.draft,/בשעתיים/);assert.ok(!c.facts.some(f=>f.label==='שעה'))});
 test('הסימון לא נופל על חלק ממספר',()=>{const t='230 ועוד 30';assert.deepEqual(locate(t,'30'),[9,11]);assert.equal(locate(t,'"30"')[0],9)});
+test('תוספת לאותו מוצר נשארת במסלול שינוי הכמות',()=>{
+ const text='נא להוסיף עוד 24 פנקסים לאותה שורת פנקסים בהזמנה';
+ const c=triage({text,raw:{requestKind:e('change','להוסיף עוד 24'),product:e('פנקסים','פנקסים'),requestedQuantity:e(24,'24'),quantityKind:e('additional','להוסיף עוד 24')}});
+ assert.deepEqual(c.owners,['הפקה']);assert.match(c.draft,/להוסיף 24/);
+ assert.ok(!c.facts.some(f=>f.label==='מוצר נוסף'||f.label==='כמות מהנוסף'));
+});
+test('פריט נפרד עובר למכירות בלי לעדכן את כמות המוצר המקורי',()=>{
+ const text='בהזמנת הפנקסים נא לצרף גם 16 סימניות כפריט נפרד';
+ const c=triage({text,raw:{requestKind:e('change','נא לצרף'),product:e('פנקסים','הפנקסים'),additionalProduct:e('סימניות','סימניות'),additionalProductQuantity:e(16,'16')}});
+ assert.deepEqual(c.owners,['מכירות']);assert.match(c.draft,/להוסיף סימניות/);assert.equal(c.calc.length,0);
+ assert.ok(c.facts.some(f=>f.label==='מוצר נוסף'));assert.ok(c.facts.some(f=>f.label==='כמות מהנוסף'));
+});
+test('השרת מגיש רק את נכסי מקרה הבוחן המורשים ובסוג התוכן הנכון',async()=>{
+ const app=await startServer({provider:async()=>{throw Error('Unexpected model call');}});
+ try{
+  for(const [path,type] of [['case-study.html','text/html; charset=utf-8'],['fonts/rubik-hebrew.woff2','font/woff2'],['fonts/rubik-latin.woff2','font/woff2'],...['desktop','mixed','mobile-list','mobile-urgent'].map(name=>[`screenshots/${name}.png`,'image/png'])]){
+   const res=await fetch(`${app.url}/${path}`);
+   assert.equal(res.status,200,path);assert.equal(res.headers.get('content-type'),type,path);
+   const body=Buffer.from(await res.arrayBuffer());assert.ok(body.length>0,path);
+   if(type==='font/woff2')assert.equal(body.subarray(0,4).toString('ascii'),'wOF2',path);
+   if(type==='image/png')assert.equal(body.subarray(0,8).toString('hex'),'89504e470d0a1a0a',path);
+  }
+  for(const path of ['start.ps1','server.mjs','fonts/','fonts/OFL-rubik.txt','screenshots/','screenshots/unknown.png']){
+   const res=await fetch(`${app.url}/${path}`);assert.equal(res.status,404,path);await res.arrayBuffer();
+  }
+ }finally{await app.close()}
+});
 test('השרת: שדות זהים, רק קבצים מותרים, רק טקסט בדוי',async()=>{
  const app=await startServer({provider:async()=>Object.fromEntries(FIELD_NAMES.map(k=>[k,null]))});
  try{

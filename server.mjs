@@ -67,7 +67,14 @@ export async function loadValidator(){
  return context.validator;
 }
 
-const pages={'index.html':'text/html','engine.js':'text/javascript','triage.js':'text/javascript','recordings.js':'text/javascript'};
+const pages={
+ 'index.html':'text/html; charset=utf-8','engine.js':'text/javascript; charset=utf-8',
+ 'triage.js':'text/javascript; charset=utf-8','recordings.js':'text/javascript; charset=utf-8',
+ 'case-study.html':'text/html; charset=utf-8',
+ 'fonts/rubik-hebrew.woff2':'font/woff2','fonts/rubik-latin.woff2':'font/woff2',
+ 'screenshots/desktop.png':'image/png','screenshots/mixed.png':'image/png',
+ 'screenshots/mobile-list.png':'image/png','screenshots/mobile-urgent.png':'image/png'
+};
 const json=(res,status,value)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));};
 async function readBody(req){
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']??''))throw failure('json_required');
@@ -85,7 +92,7 @@ export async function startServer({port=0,provider=callModel}={}){
   const name=req.url==='/'?'index.html':req.url.slice(1);
   if(req.method==='GET'&&req.url==='/api/info')return json(res,200,{model:MODELS[0],models:MODELS,ready:Boolean(process.env.OPENAI_API_KEY?.trim())});
   if(req.method==='GET'&&Object.hasOwn(pages,name)){
-   try{const body=await readFile(new URL(name,import.meta.url));res.writeHead(200,{'Content-Type':pages[name]+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'});return res.end(body);}catch{return json(res,404,{error:'not_found'});}
+   try{const body=await readFile(new URL(name,import.meta.url));res.writeHead(200,{'Content-Type':pages[name],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'});return res.end(body);}catch{return json(res,404,{error:'not_found'});}
   }
   if(req.method!=='POST'||req.url!=='/api/extract')return json(res,404,{error:'not_found'});
   if(active>=2)return json(res,429,{error:'local_queue_busy'});
