@@ -1,7 +1,7 @@
 // Written by record.mjs. Real model answers to fictional messages, unedited (empty fields left out).
 globalThis.PRINT_RECORDINGS={
  "model": "gpt-6-luna",
- "recordedAt": "2026-12-13T06:44:15.262Z",
+ "recordedAt": "2026-12-13T07:27:34.621Z",
  "items": [
   {
    "id": "damaged",
@@ -17,34 +17,30 @@ globalThis.PRINT_RECORDINGS={
      "product": {
       "value": "כרטיסים",
       "evidence": "חצי מהכרטיסים"
+     }
+    },
+    {
+     "requestKind": {
+      "value": "complaint",
+      "evidence": "חצי מהכרטיסים חתוכים עקום"
      },
-     "revisionDetail": {
-      "value": "חתוכים עקום",
-      "evidence": "חתוכים עקום"
+     "product": {
+      "value": "כרטיסים",
+      "evidence": "חצי מהכרטיסים"
+     }
+    },
+    {
+     "requestKind": {
+      "value": "complaint",
+      "evidence": "חצי מהכרטיסים חתוכים עקום"
+     },
+     "product": {
+      "value": "כרטיסים",
+      "evidence": "חצי מהכרטיסים"
      },
      "relativeDate": {
       "value": "tomorrow",
       "evidence": "מחר בבוקר"
-     }
-    },
-    {
-     "requestKind": {
-      "value": "complaint",
-      "evidence": "חצי מהכרטיסים חתוכים עקום"
-     },
-     "product": {
-      "value": "כרטיסים",
-      "evidence": "חצי מהכרטיסים"
-     }
-    },
-    {
-     "requestKind": {
-      "value": "complaint",
-      "evidence": "חצי מהכרטיסים חתוכים עקום"
-     },
-     "product": {
-      "value": "כרטיסים",
-      "evidence": "חצי מהכרטיסים"
      }
     }
    ]
@@ -58,10 +54,32 @@ globalThis.PRINT_RECORDINGS={
     {
      "requestKind": {
       "value": "change",
+      "evidence": "האם אפשר להוריד"
+     },
+     "product": {
+      "value": "כוסות",
+      "evidence": "30 כוסות"
+     },
+     "previousQuantity": {
+      "value": 230,
+      "evidence": "של 230"
+     },
+     "requestedQuantity": {
+      "value": 30,
+      "evidence": "להוריד 30 כוסות"
+     },
+     "quantityKind": {
+      "value": "reduction",
+      "evidence": "להוריד 30 כוסות"
+     }
+    },
+    {
+     "requestKind": {
+      "value": "change",
       "evidence": "האם אפשר להוריד 30 כוסות"
      },
      "product": {
-      "value": "כוסות",
+      "value": "כוס",
       "evidence": "30 כוסות"
      },
      "previousQuantity": {
@@ -80,29 +98,7 @@ globalThis.PRINT_RECORDINGS={
     {
      "requestKind": {
       "value": "change",
-      "evidence": "האם אפשר להוריד"
-     },
-     "product": {
-      "value": "כוסות",
-      "evidence": "30 כוסות"
-     },
-     "previousQuantity": {
-      "value": 230,
-      "evidence": "של 230"
-     },
-     "requestedQuantity": {
-      "value": 30,
-      "evidence": "להוריד 30 כוסות"
-     },
-     "quantityKind": {
-      "value": "reduction",
-      "evidence": "להוריד 30 כוסות"
-     }
-    },
-    {
-     "requestKind": {
-      "value": "change",
-      "evidence": "האם אפשר להוריד"
+      "evidence": "האם אפשר להוריד 30 כוסות"
      },
      "product": {
       "value": "כוסות",
@@ -132,7 +128,7 @@ globalThis.PRINT_RECORDINGS={
     {
      "requestKind": {
       "value": "change",
-      "evidence": "ותוסיפו עוד 50 עותקים"
+      "evidence": "תוסיפו עוד 50 עותקים"
      },
      "product": {
       "value": "חוברת",
@@ -144,11 +140,15 @@ globalThis.PRINT_RECORDINGS={
      },
      "quantityKind": {
       "value": "additional",
-      "evidence": "ותוסיפו עוד 50 עותקים"
+      "evidence": "תוסיפו עוד 50 עותקים"
      },
      "revisionPage": {
       "value": 3,
       "evidence": "בעמוד 3"
+     },
+     "revisionDetail": {
+      "value": "טעות בטלפון",
+      "evidence": "יש טעות בטלפון"
      },
      "fileChange": {
       "value": "replacement",
@@ -158,7 +158,7 @@ globalThis.PRINT_RECORDINGS={
     {
      "requestKind": {
       "value": "change",
-      "evidence": "ותוסיפו עוד 50 עותקים"
+      "evidence": "תוסיפו עוד 50 עותקים"
      },
      "product": {
       "value": "חוברת",
@@ -192,7 +192,7 @@ globalThis.PRINT_RECORDINGS={
      },
      "product": {
       "value": "חוברת",
-      "evidence": "של החוברת"
+      "evidence": "בעמוד 3 של החוברת"
      },
      "requestedQuantity": {
       "value": 50,
@@ -207,7 +207,7 @@ globalThis.PRINT_RECORDINGS={
       "evidence": "בעמוד 3"
      },
      "revisionDetail": {
-      "value": "תיקון הטלפון",
+      "value": "טעות בטלפון",
       "evidence": "יש טעות בטלפון"
      },
      "fileChange": {
@@ -226,7 +226,7 @@ globalThis.PRINT_RECORDINGS={
     {
      "requestKind": {
       "value": "change",
-      "evidence": "אני רוצה לשנות גרפיקה"
+      "evidence": "אני רוצה לשנות גרפיקה להזמנה שלי"
      },
      "fileChange": {
       "value": "replacement",
@@ -247,6 +247,10 @@ globalThis.PRINT_RECORDINGS={
      "requestKind": {
       "value": "change",
       "evidence": "אני רוצה לשנות גרפיקה"
+     },
+     "revisionDetail": {
+      "value": "שינוי גרפיקה",
+      "evidence": "לשנות גרפיקה"
      },
      "fileChange": {
       "value": "replacement",
@@ -268,7 +272,7 @@ globalThis.PRINT_RECORDINGS={
      },
      "product": {
       "value": "עטים",
-      "evidence": "של עטים"
+      "evidence": "הזמנה של עטים"
      },
      "additionalProduct": {
       "value": "מחברות",
@@ -327,11 +331,7 @@ globalThis.PRINT_RECORDINGS={
     {
      "requestKind": {
       "value": "change",
-      "evidence": "האם אפשר להקדים את שעת האספקה בשעתיים?"
-     },
-     "deliveryMethod": {
-      "value": "delivery",
-      "evidence": "שעת האספקה"
+      "evidence": "האם אפשר להקדים"
      },
      "deliveryTimeShift": {
       "value": {
@@ -344,7 +344,7 @@ globalThis.PRINT_RECORDINGS={
     {
      "requestKind": {
       "value": "change",
-      "evidence": "האם אפשר להקדים את שעת האספקה בשעתיים?"
+      "evidence": "האם אפשר להקדים"
      },
      "deliveryTimeShift": {
       "value": {
@@ -401,11 +401,11 @@ globalThis.PRINT_RECORDINGS={
     {
      "requestKind": {
       "value": "price_question",
-      "evidence": "אם כן מה המחיר"
+      "evidence": "מה המחיר"
      },
      "product": {
-      "value": "קאפות",
-      "evidence": "מדפיסים על קאפות"
+      "value": "קאפה",
+      "evidence": "קאפות"
      }
     },
     {
@@ -440,16 +440,6 @@ globalThis.PRINT_RECORDINGS={
     {
      "requestKind": {
       "value": "availability_question",
-      "evidence": "האם אפשר להזמין דגלים של רומניה.? יש לכם?"
-     },
-     "product": {
-      "value": "דגלים של רומניה",
-      "evidence": "דגלים של רומניה"
-     }
-    },
-    {
-     "requestKind": {
-      "value": "availability_question",
       "evidence": "יש לכם?"
      },
      "product": {
@@ -464,6 +454,16 @@ globalThis.PRINT_RECORDINGS={
      },
      "product": {
       "value": "דגלים של רומניה",
+      "evidence": "דגלים של רומניה"
+     }
+    },
+    {
+     "requestKind": {
+      "value": "availability_question",
+      "evidence": "יש לכם?"
+     },
+     "product": {
+      "value": "דגלים",
       "evidence": "דגלים של רומניה"
      }
     }
@@ -482,27 +482,27 @@ globalThis.PRINT_RECORDINGS={
      },
      "product": {
       "value": "סכין",
+      "evidence": "על סכין"
+     }
+    },
+    {
+     "requestKind": {
+      "value": "availability_question",
+      "evidence": "זה משהו שאתם עושים?"
+     },
+     "product": {
+      "value": "סכין",
+      "evidence": "על סכין"
+     }
+    },
+    {
+     "requestKind": {
+      "value": "availability_question",
+      "evidence": "זה משהו שאתם עושים?"
+     },
+     "product": {
+      "value": "סכין",
       "evidence": "לחרוט על סכין"
-     }
-    },
-    {
-     "requestKind": {
-      "value": "availability_question",
-      "evidence": "זה משהו שאתם עושים?"
-     },
-     "product": {
-      "value": "סכין",
-      "evidence": "על סכין"
-     }
-    },
-    {
-     "requestKind": {
-      "value": "availability_question",
-      "evidence": "זה משהו שאתם עושים?"
-     },
-     "product": {
-      "value": "סכין",
-      "evidence": "על סכין"
      }
     }
    ]

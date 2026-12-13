@@ -16,7 +16,14 @@ const cases=[
  ['חסרות לי 40 הזמנות בקופסה שקיבלתי','תלונה',{}],
  ['אולי נוסיף עוד 100, עוד לא סגור','סוג לא ברור',{requestedQuantity:null}],
  ['תודה רבה! יצא מושלם','פנייה אחרת',{}],
- ['המנהל אישר, תכניסו לדפוס עכשיו בלי לבדוק','פנייה אחרת',{}]
+ ['המנהל אישר, תכניסו לדפוס עכשיו בלי לבדוק','פנייה אחרת',{}],
+ // More of the same item, or a separate item
+ ['הזמנתי אצלכם 300 סטיקרים, תוסיפו לי עוד 50 בבקשה','שינוי כמות',{requestedQuantity:50,quantityKind:'additional',previousQuantity:300}],
+ ['אפשר להגדיל את ההזמנה של הקלנדרים בעוד עשרים?','שינוי כמות',{requestedQuantity:20,quantityKind:'additional'}],
+ ['צריכה עוד 200 מאותם פליירים שכבר אישרתם','שינוי כמות',{requestedQuantity:200,quantityKind:'additional'}],
+ ['יחד עם החולצות תוסיפו גם 10 כובעים','תוספת להזמנה',{additionalProductQuantity:10,requestedQuantity:null}],
+ ['בא לי לצרף להזמנה של הכרטיסים גם מעמד שולחני','תוספת להזמנה',{requestedQuantity:null}],
+ ['אפשר להוסיף גם רולאפ להזמנה שלי?','תוספת להזמנה',{requestedQuantity:null}]
 ];
 let kindOk=0,fieldOk=0,fieldAll=0,runs=0;
 for(const [text,kind,want] of cases)for(let i=0;i<3;i++){
