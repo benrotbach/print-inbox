@@ -116,7 +116,7 @@ select option{background:#fff;color:#0e1417}
  body:has(#brief[open])>:not(#brief){display:none!important}
  body:has(#brief[open]){background:#fff}
  #brief{position:static;width:auto;max-width:none;max-height:none;overflow:visible;padding:0;border-radius:0;margin:0;zoom:.8}
- #briefAct{display:none}.bhead,.care{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #briefAct,#brief::backdrop{display:none}.bhead,.care{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  #brief section,#brief dd,#brief dt{break-inside:avoid}
 }
 #body{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"reply order" "talk order";grid-template-rows:auto 1fr;gap:26px 34px;padding:24px clamp(8px,2vw,28px)}
@@ -259,8 +259,8 @@ pre{margin:0;max-height:420px;overflow:auto;background:var(--fill);border-radius
 <dialog id="brief" aria-labelledby="briefT"><div id="briefIn"></div><div class="act" id="briefAct"></div></dialog>
 <script src="engine.js?v=3849f3580a"></script>
 <script src="pdfcheck.js?v=b1c8a05ba0"></script>
-<script src="orders.js?v=b1cb223d70"></script>
-<script src="triage.js?v=1d7c05849b"></script>
+<script src="orders.js?v=5698e19afb"></script>
+<script src="triage.js?v=7d4be67964"></script>
 <script src="recordings.js?v=21df497e16"></script>
 <script>
 {
@@ -274,13 +274,13 @@ const later=(t,m)=>{const [h,n]=t.split(':').map(Number),s=h*60+n+m;return `${St
 const said=(m,question)=>({in:true,time:m.time,text:m.text,raw:m.runs[0],runs:m.runs,receivedAt:m.receivedAt??null,question});
 
 // x.log is the whole chat. Everything on screen is worked out again from it after each step.
-const fresh=x=>{clearTimeout(x.timer);Object.assign(x,{log:[said(x.first)],used:0,answers:{},choices:{},waiting:false,closed:false,typing:false,handed:false,draft:null,moved:null,sel:null,summed:false,page:{},view:'chat',edit:null,tries:0,checking:null,fileError:'',spec:null,edited:[],approval:null,rev:0,sig:'',seen:''});work(x)};
+const fresh=x=>{clearTimeout(x.timer);Object.assign(x,{log:[said(x.first)],used:0,answers:{},choices:{},waiting:false,closed:false,typing:false,handed:false,skip:[],draft:null,moved:null,sel:null,summed:false,page:{},view:'chat',edit:null,tries:0,checking:null,fileError:'',spec:null,edited:[],approval:null,rev:0,sig:'',seen:''});work(x)};
 // What was ordered (orders.js). The customer's file is compared with this.
 const ordered=x=>PRINT_ORDERS[x.o.number]?.print;
 const A4=[210,297];
 const found=r=>(r.report??[]).map(f=>`<span class="find ${f.level}"><b>${f.level==='ok'?'תקין:':f.level==='bad'?'צריך לתקן:':'כדאי לבדוק:'}</b> ${esc(f.text)}</span>`).join('');
 const work=x=>{
- x.o=order({name:x.name,messages:x.log.filter(m=>m.in),answers:x.answers,choices:x.choices,page:x.page,waiting:x.waiting,closed:x.closed,handed:x.handed,to:x.moved?.[0],records:PRINT_ORDERS,spec:x.spec,edited:x.edited,approval:x.approval,now:x.log.at(-1).time});
+ x.o=order({name:x.name,messages:x.log.filter(m=>m.in),answers:x.answers,choices:x.choices,page:x.page,waiting:x.waiting,closed:x.closed,handed:x.handed,skip:x.skip,to:x.moved?.[0],records:PRINT_ORDERS,spec:x.spec,edited:x.edited,approval:x.approval,now:x.log.at(-1).time});
  x.owners=x.moved??x.o.owners;x.draft=x.o.next.type==='draft'?x.o.next.text:null;
  if(!x.o.rows.some(r=>r.id===x.sel&&r.range))x.sel=x.o.rows.find(r=>r.range)?.id??null;
 };
@@ -427,7 +427,10 @@ const receive=(x,m)=>{
  const q=x.o.rows.find(r=>r.id==='quantity'),e=x.o.rows.find(r=>r.id==='extra'),old=[];
  if(q&&was.has('quantity')&&was.get('quantity')!==q.value)old.push('press','late','capacity','price','confirm','due');
  if(e&&was.has('extra')&&was.get('extra')!==e.value)old.push('spec','xfile','xready','stock','confirm','due');
- if(old.some(k=>k in x.answers)){for(const k of old)delete x.answers[k];work(x)}
+ const d=x.o.rows.find(r=>r.id==='delivery');
+ if(d&&was.has('delivery')&&was.get('delivery')!==d.value)old.push('ready','ship','confirm');
+ // A refusal covers only what was asked then. A new request is checked again.
+ if(old.some(k=>k in x.answers)){for(const k of old)delete x.answers[k];x.skip=x.skip.filter(k=>k in x.answers);work(x)}
  x.sel=(changed.find(r=>r.clash)??changed.find(r=>was.has(r.id)&&r.id!=='number')??changed[0])?.id??x.sel;
  show(x,true);
 };
@@ -484,12 +487,14 @@ $('act').onclick=async e=>{
   fresh(x);
  }
  else if(a==='resume'){
-  const {id,set}=x.o.next.resume;if(set===undefined)delete x.answers[id];else x.answers[id]=set;
-  if(id==='xfile')x.page={...x.page,content:null};
+  const {id,set,skip}=x.o.next.resume;if(skip)x.skip=[...x.skip,id];else if(set===undefined)delete x.answers[id];else x.answers[id]=set;
+  if(!skip&&id==='xfile')x.page={...x.page,content:null};
   if(id==='file')x.page={...x.page,fileName:undefined,file:undefined,report:undefined,content:null};
   x.waiting=false;work(x);
  }
  else{
+  // Closing with open details takes a second click that names them.
+  if(a==='close'&&x.o.next.open&&!b.dataset.sure){b.dataset.sure=1;b.textContent=`עוד פתוח: ${x.o.next.open.join(', ')}. ללחוץ שוב כדי לסגור בכל זאת`;return}
   // Passing an open order on is not closing it.
   if(a==='close'&&x.o.next.type==='wait')x.handed=true;
   else if(a==='close')x.closed=true;
