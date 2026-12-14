@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>תיבת פניות לדפוס</title>
+<title>לפני שיורד לדפוס</title>
 <meta name="claude:search" content="Demo of a Hebrew tool for print shops. Fictional WhatsApp conversations about open orders, read from recorded AI model answers. Each order shows the chat, a checklist of what is closed and still open before printing, and the next step for a person to approve. Light rounded layout with a cyan header.">
 <meta name="description" content="סוגר עם הלקוח את כל מה שפתוח בהזמנה, לפני שמדפיסים: קורא את ההודעות, מראה מה חסר ומכין תשובה לאישור של אדם.">
 <meta property="og:title" content="לפני שיורד לדפוס">
@@ -96,7 +96,7 @@ select option{background:#fff;color:#0e1417}
 /* The brief: one sheet to read before approving, and to print for the floor. */
 #brief{width:min(720px,100vw - 24px);max-height:calc(100dvh - 24px);border:0;border-radius:26px;padding:10px;background:var(--sheet);color:var(--ink);overflow:auto;overscroll-behavior:contain}
 #brief::backdrop{background:rgb(8 12 14/.6)}
-.bhead{background:var(--fill);border-radius:18px;padding:18px 24px 20px}.bhead[data-final=false] p:last-child{color:var(--mag)}
+.bhead{background:var(--fill);border-radius:18px;padding:18px 24px 20px}.bhead[data-final=false] h2+p{color:var(--mag)}
 .bhead[data-final=true]{background:var(--cyan);color:var(--key)}
 .bhead p{font-size:16px;font-weight:500}
 #briefT{font-size:clamp(28px,5vw,38px);font-weight:600;line-height:1.2;letter-spacing:-.01em}#briefT:focus{outline:0}
@@ -119,7 +119,7 @@ select option{background:#fff;color:#0e1417}
  #briefAct{display:none}.bhead,.care{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  #brief section,#brief dd,#brief dt{break-inside:avoid}
 }
-#body{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"talk order" "reply order";grid-template-rows:auto 1fr;gap:26px 34px;padding:24px clamp(8px,2vw,28px)}
+#body{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"reply order" "talk order";grid-template-rows:auto 1fr;gap:26px 34px;padding:24px clamp(8px,2vw,28px)}
 #talk{grid-area:talk}
 #views{display:flex;gap:4px;background:var(--fill);border-radius:24px;padding:4px;margin-bottom:14px}
 #views button{flex:1;border:0;background:none;border-radius:20px;padding:0 10px;min-height:44px}
@@ -145,8 +145,15 @@ select option{background:#fff;color:#0e1417}
 #sheet .find.bad b{color:var(--mag)}
 #page label{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 #page input{font:inherit;font-size:17px;color:inherit;width:104px;min-height:44px;border:1.5px solid var(--edge);border-radius:14px;background:var(--sheet);padding:0 14px}
-#page #wrong,#drift{color:var(--mag);font-weight:500}
-#drift:not(:empty){margin-top:8px;font-size:15px}
+#page #wrong,#drift p{color:var(--mag);font-weight:500}
+#drift.on:not(:empty){border:2px solid var(--mag);border-radius:14px;padding:12px 14px}
+#drift .alt{margin-top:8px}
+#drift .read{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;margin:10px 0;cursor:pointer}#drift .read input{width:20px;height:20px;margin:2px 0 0}
+#rows .off i,#page .off i{border:0;border-radius:3px;height:4px;margin-top:11px;background:var(--edge)}
+#list .until{display:block;padding:0;font-weight:400;font-size:14px;color:var(--soft)}#list .until.soon{color:var(--mag);font-weight:500}#list [aria-current=true] .until{color:inherit}
+#byL{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:15px}#by{font:inherit;color:inherit;flex:1;max-width:300px;min-height:44px;border:1.5px solid var(--edge);border-radius:14px;background:var(--sheet);padding:0 14px}
+.bhead .rev{font-size:14px;font-weight:400;margin-top:6px}
+#drift:not(:empty){margin-top:12px;font-size:15px}
 #wrong{color:var(--mag);font-size:15px;flex-basis:100%}
 #page .end{padding:14px 10px 8px;font-size:15px;color:var(--soft)}
 .until{padding:12px 10px 0;font-size:15px;font-weight:500}
@@ -197,7 +204,7 @@ summary{cursor:pointer;font-weight:500;padding:12px 0}
 #runs{font-size:15px;color:var(--soft);margin-bottom:10px}
 pre{margin:0;max-height:420px;overflow:auto;background:var(--fill);border-radius:14px;padding:14px;font:13px/1.6 Consolas,Menlo,monospace}
 
-@container(max-width:680px){#job{grid-template-columns:minmax(0,1fr)}#body{grid-template-columns:minmax(0,1fr);grid-template-areas:"order" "talk" "reply";grid-template-rows:none}#msgs li{max-width:94%}}
+@container(max-width:680px){#job{grid-template-columns:minmax(0,1fr)}#body{grid-template-columns:minmax(0,1fr);grid-template-areas:"reply" "order" "talk";grid-template-rows:none}#msgs li{max-width:94%}}
 @media(max-width:760px){
  .bhead{padding:14px 16px 16px}.bnums{padding-inline:12px}#brief section,.bdemo{margin-inline:12px}#brief .care{margin-inline:0}#brief dl{grid-template-columns:78px minmax(0,1fr);gap:0 12px}#briefAct{padding-inline:12px}
  main{display:block;padding-inline:12px}
@@ -232,8 +239,6 @@ pre{margin:0;max-height:420px;overflow:auto;background:var(--fill);border-radius
    <h2 id="title" aria-live="polite" tabindex="-1"></h2></div>
    <section id="job" aria-label="כרטיס ההזמנה"><div id="nums"></div><dl id="facts"></dl><button type="button" id="openBrief" class="alt"></button></section>
    <div id="body">
-    <section id="order"><h3 id="rowsT"></h3><ul id="rows"></ul><p id="hint">לחיצה על פרט שהגיע מהלקוח מסמנת איפה הוא נכתב.</p></section>
-    <section id="talk"><div id="views" role="group" aria-label="מה להציג"><button type="button" data-v="chat">השיחה</button><button type="button" data-v="page">מה הלקוח רואה</button></div><h3 id="talkT"></h3><ul id="msgs"></ul><div id="page"></div><input id="pick" type="file" accept=".pdf,application/pdf" aria-label="קובץ PDF לבדיקה" hidden></section>
     <section id="reply">
      <h3 id="replyT" tabindex="-1"></h3>
      <p id="say"></p>
@@ -242,6 +247,8 @@ pre{margin:0;max-height:420px;overflow:auto;background:var(--fill);border-radius
      <div id="live"><label id="liveL" for="answer">תשובה של הלקוח, רק טקסט בדוי. היא נשלחת ל־OpenAI.</label><textarea id="answer" maxlength="6000"></textarea></div>
      <div class="act" id="act"></div>
     </section>
+    <section id="order"><h3 id="rowsT"></h3><ul id="rows"></ul><p id="hint">לחיצה על פרט שהגיע מהלקוח מסמנת איפה הוא נכתב.</p></section>
+    <section id="talk"><div id="views" role="group" aria-label="מה להציג"><button type="button" data-v="chat">השיחה</button><button type="button" data-v="page">מה הלקוח רואה</button></div><h3 id="talkT"></h3><ul id="msgs"></ul><div id="page"></div><input id="pick" type="file" accept=".pdf,application/pdf" aria-label="קובץ PDF לבדיקה" hidden></section>
    </div>
    <details id="proof"><summary>איך המערכת הגיעה לזה</summary>
     <ol><li><b>המודל מצטט.</b> לכל פרט הוא חייב להביא מילים מתוך הודעה של הלקוח.</li><li><b>הבדיקה משווה.</b> ציטוט שלא נמצא בהודעה, או שלא מתאים למספר, נדחה.</li><li><b>כללים קבועים מחליטים.</b> הם מחברים את ההודעות להזמנה אחת וקובעים מה חסר ומה השלב הבא. כשיש שתי תשובות שונות, אדם בוחר. המודל לא מאשר ייצור ולא כותב ללקוח.</li></ol>
@@ -252,8 +259,8 @@ pre{margin:0;max-height:420px;overflow:auto;background:var(--fill);border-radius
 <dialog id="brief" aria-labelledby="briefT"><div id="briefIn"></div><div class="act" id="briefAct"></div></dialog>
 <script src="engine.js?v=3849f3580a"></script>
 <script src="pdfcheck.js?v=b1c8a05ba0"></script>
-<script src="orders.js?v=4f1fe58b6b"></script>
-<script src="triage.js?v=21c98ece09"></script>
+<script src="orders.js?v=b1cb223d70"></script>
+<script src="triage.js?v=1d7c05849b"></script>
 <script src="recordings.js?v=21df497e16"></script>
 <script>
 {
@@ -267,13 +274,13 @@ const later=(t,m)=>{const [h,n]=t.split(':').map(Number),s=h*60+n+m;return `${St
 const said=(m,question)=>({in:true,time:m.time,text:m.text,raw:m.runs[0],runs:m.runs,receivedAt:m.receivedAt??null,question});
 
 // x.log is the whole chat. Everything on screen is worked out again from it after each step.
-const fresh=x=>{clearTimeout(x.timer);Object.assign(x,{log:[said(x.first)],used:0,answers:{},choices:{},waiting:false,closed:false,typing:false,handed:false,changed:false,draft:null,moved:null,sel:null,summed:false,page:{},view:'chat',edit:null,tries:0,checking:null,fileError:'',spec:null});work(x)};
+const fresh=x=>{clearTimeout(x.timer);Object.assign(x,{log:[said(x.first)],used:0,answers:{},choices:{},waiting:false,closed:false,typing:false,handed:false,draft:null,moved:null,sel:null,summed:false,page:{},view:'chat',edit:null,tries:0,checking:null,fileError:'',spec:null,edited:[],approval:null,rev:0,sig:'',seen:''});work(x)};
 // What was ordered (orders.js). The customer's file is compared with this.
 const ordered=x=>PRINT_ORDERS[x.o.number]?.print;
 const A4=[210,297];
 const found=r=>(r.report??[]).map(f=>`<span class="find ${f.level}"><b>${f.level==='ok'?'תקין:':f.level==='bad'?'צריך לתקן:':'כדאי לבדוק:'}</b> ${esc(f.text)}</span>`).join('');
 const work=x=>{
- x.o=order({name:x.name,messages:x.log.filter(m=>m.in),answers:x.answers,choices:x.choices,page:x.page,waiting:x.waiting,closed:x.closed,handed:x.handed,to:x.moved?.[0],records:PRINT_ORDERS,spec:x.spec,now:x.log.at(-1).time});
+ x.o=order({name:x.name,messages:x.log.filter(m=>m.in),answers:x.answers,choices:x.choices,page:x.page,waiting:x.waiting,closed:x.closed,handed:x.handed,to:x.moved?.[0],records:PRINT_ORDERS,spec:x.spec,edited:x.edited,approval:x.approval,now:x.log.at(-1).time});
  x.owners=x.moved??x.o.owners;x.draft=x.o.next.type==='draft'?x.o.next.text:null;
  if(!x.o.rows.some(r=>r.id===x.sel&&r.range))x.sel=x.o.rows.find(r=>r.range)?.id??null;
 };
@@ -296,14 +303,14 @@ const draw=()=>{
   if(flt&&!teams(x).includes(flt))return '';
   const is=x.o.mode==='sales',h=is===sales?'':`<li><h2>${is?'פניות חדשות, עוברות למכירות':'פניות על הזמנות'}</h2></li>`;sales=is;
   const m=x.log.at(-1);
-  return h+`<li><button type="button" data-i="${i}" class="${x.closed?'done':''}" aria-current="${i===cur}"><span class="top"><b>${esc(x.name)}</b><span>${esc(m.time)}</span></span><span class="say">${m.in||m.event?'':'אנחנו: '}${esc(m.text)}</span><span class="kind">${x.o.urgent&&!x.closed?'<span class="hot">דחוף</span>':''}${esc(status(x))}</span></button></li>`}).join('');
+  return h+`<li><button type="button" data-i="${i}" class="${x.closed?'done':''}" aria-current="${i===cur}"><span class="top"><b>${esc(x.name)}</b><span>${esc(m.time)}</span></span><span class="say">${m.in||m.event?'':'אנחנו: '}${esc(m.text)}</span><span class="kind">${x.o.urgent&&!x.closed?'<span class="hot">דחוף</span>':''}${esc(status(x))}</span>${x.o.deadline&&!x.handed?`<span class="until${x.o.deadline.soon?' soon':''}">אישור עד ${esc(x.o.deadline.text)}</span>`:''}</button></li>`}).join('');
 };
 const quoted=(text,r)=>r?esc(text.slice(0,r[0]))+'<mark>'+esc(text.slice(...r))+'</mark>'+esc(text.slice(r[1])):esc(text);
 const detail=(x,isNew)=>{
  const pick=x.o.rows.find(r=>r.id===x.sel);let n=-1;
  $('rows').innerHTML=x.o.rows.map(r=>{
   const inner=`<i></i><div><span>${esc(r.label)}</span><strong>${esc(r.value)}</strong>${r.note?`<span>${esc(r.note)}</span>`:''}${found(r)}</div>`;
-  return `<li>${r.range?`<button type="button" class="${r.ok?'ok':''}" data-r="${esc(r.id)}" aria-pressed="${r===pick}">${inner}</button>`:`<div class="row${r.ok?' ok':''}">${inner}</div>`}</li>`}).join('');
+  return `<li>${r.range?`<button type="button" class="${r.off?'off':r.ok?'ok':''}" data-r="${esc(r.id)}" aria-pressed="${r===pick}">${inner}</button>`:`<div class="row${r.off?' off':r.ok?' ok':''}">${inner}</div>`}</li>`}).join('');
  $('hint').hidden=!x.o.rows.some(r=>r.range);
  $('msgs').innerHTML=x.log.map((m,i)=>{if(m.in)n++;if(m.event)return `<li class="event">${esc(m.text)}</li>`;
   return `<li class="${m.in?'in':'out'}${isNew&&i===x.log.length-1?' new':''}"><small>${m.in?esc(x.name):'בית הדפוס'}, ${esc(m.time)}</small><p>${m.in?quoted(m.text,pick?.at===n?pick.range:null):esc(m.text)}</p></li>`}).join('')+(x.typing?'<li class="typing">תשובה בדרך…</li>':'');
@@ -346,7 +353,7 @@ const saveAmount=x=>{
  if(from&&(n>=from*10||n*10<=from)&&x.sure!==n){x.sure=n;$('wrong').textContent=`${n.toLocaleString('en-US')} במקום ${from.toLocaleString('en-US')}? אם זה נכון, אפשר ללחוץ שוב על ״לשלוח״.`;return}
  // A new amount cancels an earlier approval and goes back to production.
  x.page={...x.page,approved:false,newDue:'',quantity:{value:n,kind:e.kind},since:x.log.filter(m=>m.in).length};
- x.edit=null;x.summed=false;x.changed=false;delete x.answers.press;delete x.answers.late;delete x.answers.confirm;delete x.answers.due;
+ x.edit=null;x.summed=false;delete x.answers.press;delete x.answers.late;delete x.answers.confirm;delete x.answers.due;delete x.answers.capacity;delete x.answers.price;x.edited=[];
  acted(x,`${e.kind==='additional'?'הכמות להוספה':e.kind==='reduction'?'הכמות להפחתה':'הכמות'} עודכנה ל־${n}`);
 };
 let seen=true;
@@ -355,52 +362,56 @@ const open=isNew=>{
  const x=items[cur];$('sheet').hidden=!x;if(!x)return;
  const o=x.o,n=o.next,d=n.type==='draft',manual=x.owners[0]==='בדיקה ידנית',talk=o.mode==='order'||o.mode==='status';
  $('who').textContent=x.name+(o.number?`, הזמנה ${o.number}`:'');$('kind').textContent=o.kind;
- $('owner').textContent=manual?'עובר לבדיקה ידנית':'מטפלים: '+x.owners.join(', ')+(x.moved?' (הועבר ידנית)':'');
+ $('owner').textContent=manual?'עובר לבדיקה ידנית':n.type==='handed'&&n.to?'מחכה ל'+n.to:'מטפלים: '+x.owners.join(', ')+(x.moved?' (הועבר ידנית)':'');
  $('moveL').hidden=x.closed;
  $('move').innerHTML='<option value="">מחלקה אחרת</option>'+(x.moved?'<option value="back">חזרה לניתוב המקורי</option>':'')+TEAMS.filter(t=>!(x.owners.length===1&&x.owners[0]===t)).map(t=>`<option>${t}</option>`).join('');
  $('title').textContent=o.title;
- $('hero').dataset.state=o.urgent&&!x.closed?'hot':o.mode==='order'&&(x.closed||n.type==='finish')&&!/בלי שינוי|אדם/.test(n.type==='done'?n.text:'')?'ready':'';
+ $('hero').dataset.state=o.urgent&&!x.closed?'hot':o.mode==='order'&&(x.closed||n.type==='finish')&&!/בלי שינוי|הטיפול/.test(n.type==='done'?n.text:'')?'ready':'';
  $('rowsT').textContent=o.mode==='order'?'לפני שמדפיסים':talk?'לפני שעונים':'מה כתוב בהודעה';
  $('order').hidden=!o.rows.length;$('talkT').textContent='השיחה עם '+x.name;
  const j=o.job;$('job').hidden=!j||x.typing;
  if(j){
   $('nums').className=j.nums.length>1?'several':'';
-  $('nums').innerHTML='<h3>להדפסה</h3>'+j.nums.map(q=>`<div>${q.open?`<div class="big open">${esc(q.open)}</div>`:`<div class="big">${esc(q.value)}<small>${esc(q.unit)}</small></div>`}<p>${esc(q.how)}</p></div>`).join('');
+  $('nums').innerHTML='<h3>'+(o.mode==='status'||o.brief?.title==='בריף למסירה'?'בהזמנה':'להדפסה')+'</h3>'+j.nums.map(q=>`<div>${q.open?`<div class="big open">${esc(q.open)}</div>`:`<div class="big">${esc(q.value)}<small>${esc(q.unit)}</small></div>`}${q.how?`<p>${esc(q.how)}</p>`:''}</div>`).join('');
   $('facts').innerHTML=j.facts.map(r=>`<dt>${esc(r.label)}</dt><dd class="${r.bad?r.note?'bad':'bad only':''}">${esc(r.value)}${r.note?`<span>${esc(r.note)}</span>`:''}</dd>`).join('');
  }
  $('openBrief').hidden=!o.brief;$('openBrief').textContent=o.brief?.final?'לפתוח את הבריף הסופי':'לפתוח את הבריף';
  detail(x,isNew);client(x);
  const live=ready&&n.type==='wait'&&!n.content&&!x.typing&&x.used>=x.replies.length;
- $('reply').hidden=x.typing;$('draft').hidden=!d;$('draft').value=x.draft??'';$('drift').textContent=d?drift(x):'';$('live').hidden=!live;const unsure=d&&n.what==='confirm'&&x.summed;$('say').hidden=d&&!unsure;
+ $('reply').hidden=x.typing;$('draft').hidden=!d;$('draft').value=x.draft??'';$('drift').classList.remove('on');warn(x);$('live').hidden=!live;const unsure=d&&n.what==='confirm'&&x.summed;$('say').hidden=d&&!unsure;
  $('replyT').textContent=d?`טיוטת תשובה ל${x.name}`:n.type==='wait'?'בהמתנה':n.type==='finish'?'מוכן':n.type==='done'?(o.mode==='sales'?'הועבר':'נסגר'):n.type==='handed'?'מחכה לטיפול':n.type==='handoff'?(x.owners[0]==='בדיקה ידנית'?'אדם קורא וממשיך':`ממשיכים ב${x.owners.join(' וב')}`):n.title;
  $('next').textContent=`לצעד הבא: ${$('replyT').textContent}`;jump();
  const recorded=n.type==='wait'&&!live&&!x.typing;
- $('say').textContent=unsure?(x.changed?'הסיכום שנשלח היה שונה מההזמנה, ולכן האישור לא נספר. צריך לשלוח סיכום נכון.':'בתשובה אין אישור ברור של הסיכום. כדאי לקרוא אותה לפני שממשיכים.'):(n.text??'')+(recorded&&(o.customer?.approve||o.customer?.offer)?' בדמו אפשר לאשר במקומו בלשונית ״מה הלקוח רואה״.':'')+(n.type==='done'||recorded?' זו הדגמה, ושום דבר לא נשלח.':'');
+ $('say').textContent=unsure?('בתשובה אין אישור ברור של הסיכום. כדאי לקרוא אותה לפני שממשיכים.'):(n.text??'')+(recorded&&(o.customer?.approve||o.customer?.offer)?' בדמו אפשר לאשר במקומו בלשונית ״מה הלקוח רואה״.':'')+(n.type==='done'||recorded?' זו הדגמה, ושום דבר לא נשלח.':'');
  const b=(a,t,c='go')=>`<button type="button" class="${c}" data-a="${a}">${esc(t)}</button>`;
- $('act').innerHTML=(n.id==='spec'?specForm:n.id==='due'?dueForm:'')+(d?b('send','לאשר ולשלוח')+b('edit','לערוך את התשובה','alt'):
+ $('act').innerHTML=(n.id==='spec'?specForm:n.id==='due'?dueForm(x):n.id==='file'&&!x.page.file?fileForm:'')+(d?b('send','לאשר ולשלוח')+b('edit','לערוך את התשובה','alt'):
   n.options?n.options.map((t,i)=>[i,t]).sort(([i],[j])=>(j===n.primary)-(i===n.primary)).map(([i,t])=>b(i,t,n.type==='check'&&i===n.primary?'go':'alt')).join(''):
   n.type==='handed'?b('close','לסמן שהטיפול הסתיים'):n.content?b('content','הלקוח אישר בכתב','alt'):n.resume?b('resume',n.resume.label,'alt')+(n.close?b('close',n.close,'alt'):'')+(live?b('answer','לבדוק עם המודל'):''):n.close?b('close',n.close,'alt'):
   n.type==='finish'?(o.brief?b('brief','לקרוא את הבריף ולאשר'):b('close',n.label)):n.type==='handoff'?b('hand',manual?'להעביר לבדיקה':'להעביר ל'+x.owners.join(' ול')):
-  live?b('answer','לבדוק עם המודל'):'')+(unsure&&!x.changed?b('confirmed','הלקוח אישר','alt'):'')+(x.log.length>1||x.closed||x.handed||Object.keys(x.answers).length?b('again','להתחיל את השיחה מחדש','quiet'):'');
+  live?b('answer','לבדוק עם המודל'):'')+(unsure?b('confirmed','הלקוח אישר','alt'):'')+(x.log.length>1||x.closed||x.handed||Object.keys(x.answers).length?b('again','להתחיל את השיחה מחדש','quiet'):'');
  const ins=x.log.filter(m=>m.in);
  $('runs').textContent=(ins[0].runs.length>1?`כל הודעה נשלחה למודל ${ins[0].runs.length} פעמים, ותמיד מוצגת הריצה הראשונה. `:'')+(o.ignored.length?`פרטים שנדחו בבדיקה: ${o.ignored.map(i=>i.field??i).join(', ')}.`:'אף פרט לא נדחה בבדיקה.');
  $('raw').textContent=ins.map(m=>JSON.stringify(m.raw,null,2)).join('\n\n');
 };
 // What the floor needs to know about an added product. Filled with an example, because the demo has no sales team.
-const specForm='<div id="spec"><p>הפרטים כאן הם לדוגמה, ואפשר לשנות אותם. הם נכנסים לבריף.</p>'+[['size','גודל','‎14.8 על 21 ס״מ'],['paper','נייר','כריכה 300 גרם, פנים 80 גרם'],['file','קובץ','notebook-logo.pdf']].map(([k,t,v])=>`<label>${t}<input data-s="${k}" maxlength="80" value="${v}"></label>`).join('')+'<span id="wrong" role="alert"></span></div>';
-const dueForm='<div id="spec"><p>אם צריך מועד חדש, ההפקה כותבת אותו כאן. זה תאריך לדוגמה.</p><label>מועד<input id="newDue" maxlength="60" value="יום שלישי, 15.12"></label><span id="wrong" role="alert"></span></div>';
+const specForm='<div id="spec"><p>הפרטים כאן הם לדוגמה, ואפשר לשנות אותם. הם נכנסים לבריף.</p>'+[['size','גודל','‎14.8 על 21 ס״מ'],['paper','נייר','כריכה 300 גרם, פנים 80 גרם'],['print','הדפסה','לוגו בצבע אחד, 40 דפים, כריכת ספירלה'],['file','קובץ','notebook-logo.pdf']].map(([k,t,v])=>`<label>${t}<input data-s="${k}" maxlength="80" value="${v}"></label>`).join('')+'<span id="wrong" role="alert"></span></div>';
+const dueForm=x=>{const d=new Date(PRINT_ORDERS[x.o.number].day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);const t=d.toISOString().slice(0,10);
+ return `<div id="spec"><p>אם צריך מועד חדש, ההפקה בוחרת אותו כאן.</p><label>מועד<input id="newDue" type="date" min="${t}" value="${t}"></label><span id="wrong" role="alert"></span></div>`};
+const fileForm='<div id="spec"><p>שם הקובץ נכנס לבריף. זה שם לדוגמה.</p><label>קובץ<input id="fileName" maxlength="80" value="file-v2.pdf"></label><span id="wrong" role="alert"></span></div>';
 // The brief: the same order on one page, to read before approving and to print for the floor.
 const brief=()=>{
  const x=items[cur],b=x?.o.brief;if(!b)return;
+ // A printed page cannot update itself, so every change gets a new number and time.
+ const sig=JSON.stringify(b);if(sig!==x.sig){x.sig=sig;x.rev++;x.seen=x.log.at(-1).time}
  const list=(t,rows,c='')=>rows.length?`<section class="${c}"><h3>${t}</h3><dl>${rows.map(r=>`<dt>${esc(r.label)}</dt><dd>${esc(r.value)}${r.who?`<span>מטפלים: ${esc(r.who)}</span>`:r.source?`<span>מקור: ${esc(r.source)}</span>`:''}</dd>`).join('')}</dl></section>`:'';
- $('briefIn').innerHTML=`<div class="bhead" data-final="${b.final}"><p>הזמנה ${esc(b.number)}, ${esc(b.name)}</p><h2 id="briefT" tabindex="-1">${esc(b.title)}</h2><p>${esc(b.state)}</p></div>
+ $('briefIn').innerHTML=`<div class="bhead" data-final="${b.final}"><p>הזמנה ${esc(b.number)}, ${esc(b.name)}</p><h2 id="briefT" tabindex="-1">${esc(b.title)}</h2><p>${esc(b.state)}</p><p class="rev">גרסת בריף ${x.rev}, נכון ל־13.12.2026 בשעה ${esc(x.seen)}</p></div>
  <div class="bnums${b.job.nums.length>1?' several':''}">${b.job.nums.map(q=>`<div>${q.open?`<div class="big open">${esc(q.open)}</div>`:`<div class="big">${esc(q.value)}<small>${esc(q.unit)}</small></div>`}<p>${esc(q.how)}</p></div>`).join('')}</div>`+
  (b.care.length?`<section class="care"><h3>לשים לב</h3><ul>${b.care.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></section>`:'')+
  list('מה עוד פתוח',b.open,'bopen')+
  `<section><h3>פרטי ההזמנה</h3><dl>${b.job.facts.map(r=>`<dt>${esc(r.label)}</dt><dd>${esc(r.value)}${r.note?`<span>${esc(r.note)}</span>`:''}</dd>`).join('')}</dl></section>`+
  list('מה סוכם עם הלקוח',b.agreed)+list('בדיקות ואישורים',b.signed)+'<p class="bdemo">נתוני ההזמנה הם לדוגמה. הבריף נבנה מהפרטים שנסגרו בשיחה, בלי ניסוח של המודל.</p>';
  const t=(a,s,c)=>`<button type="button" class="${c}" data-b="${a}">${esc(s)}</button>`;
- $('briefAct').innerHTML=(b.final&&!b.done?t('close',x.o.next.label,'go'):'')+t('print','להדפיס או לשמור כ־PDF','alt')+t('back','לסגור','quiet');
+ $('briefAct').innerHTML=(b.final&&!b.done?'<label id="byL">מי מאשר <input id="by" maxlength="60" value="נטע, הפקה (לדוגמה)"></label>'+t('close',x.o.next.label,'go'):'')+t('print','להדפיס או לשמור כ־PDF','alt')+t('back','לסגור','quiet');
  if(!$('brief').open)$('brief').showModal();
  $('brief').scrollTop=0;$('briefT').focus({preventScroll:true});
 };
@@ -412,21 +423,34 @@ const receive=(x,m)=>{
  x.log.push(m);x.waiting=false;work(x);
  const changed=x.o.rows.filter(r=>r.range&&was.get(r.id)!==r.value);
  if(changed.some(r=>r.id!=='confirm'))x.summed=false;
- // The customer approved other numbers than the ones in the order, so that yes does not count.
- if(x.changed){x.page={...x.page,since:x.log.filter(m=>m.in).length};work(x)}
+ // Answers the staff gave about the old amounts do not cover new ones.
+ const q=x.o.rows.find(r=>r.id==='quantity'),e=x.o.rows.find(r=>r.id==='extra'),old=[];
+ if(q&&was.has('quantity')&&was.get('quantity')!==q.value)old.push('press','late','capacity','price','confirm','due');
+ if(e&&was.has('extra')&&was.get('extra')!==e.value)old.push('spec','xfile','xready','stock','confirm','due');
+ if(old.some(k=>k in x.answers)){for(const k of old)delete x.answers[k];work(x)}
  x.sel=(changed.find(r=>r.clash)??changed.find(r=>was.has(r.id)&&r.id!=='number')??changed[0])?.id??x.sel;
  show(x,true);
 };
-// Numbers in an edited summary that the order does not have, or that were dropped from it.
+// Editing a draft never edits the order. So a message that commits the shop can only go out when it says the same thing:
+// other numbers stop it, and any other rewording needs a person to say that the meaning did not change.
 const digits=t=>[...new Set((t.replace(/(\d),(?=\d{3})/g,'$1').match(/\d+/g)??[]))];
+const lines=t=>t.split('\n').map(l=>l.trim()).filter(Boolean);
 const drift=x=>{
- if(x.o.next.what!=='confirm')return '';
- const a=digits(x.o.next.text),b=digits(x.draft??''),extra=b.filter(n=>!a.includes(n)),gone=digits(x.o.next.core).filter(n=>!b.includes(n));
- return extra.length||gone.length?`הסיכום לא תואם להזמנה. ${[extra.length&&`נוסף: ${extra.join(', ')}`,gone.length&&`חסר: ${gone.join(', ')}`].filter(Boolean).join('. ')}. עריכת התשובה לא משנה את ההזמנה, ולכן אישור של הלקוח לא ייספר.`:'';
+ const n=x.o.next;if(!n.bind)return null;
+ const now=x.draft??'',was=lines(n.text),a=digits(n.text),b=digits(now),extra=b.filter(d=>!a.includes(d)),gone=digits(n.core).filter(d=>!b.includes(d));
+ if(extra.length||gone.length)return {stop:true,text:`אי אפשר לשלוח, כי הנוסח לא תואם להזמנה. ${[extra.length&&`נוסף: ${extra.join(', ')}`,gone.length&&`חסר: ${gone.join(', ')}`].filter(Boolean).join('. ')}. עריכת הטקסט לא משנה את ההזמנה.`};
+ // Dropping the reminder under the summary changes nothing that was agreed.
+ return lines(now).every(l=>was.includes(l))&&lines(n.core).every(l=>lines(now).includes(l))?null:{text:'הנוסח השתנה, אבל ההזמנה עצמה לא. מה שכתוב כאן חייב להיות זהה למה שרשום בהזמנה.'};
+};
+const warn=x=>{
+ const d=x.o.next.type==='draft'?drift(x):null;
+ $('drift').innerHTML=d?`<p>${esc(d.text)}</p>${d.stop?'':'<label class="read"><input type="checkbox" id="same"><span>קראתי. התוכן זהה להזמנה, ורק הניסוח שונה.</span></label>'}<button type="button" class="alt" id="undo">להחזיר את הנוסח המקורי</button>`:'';
 };
 const send=x=>{
  const text=$('draft').value.trim();if(!text){$('draft').focus();return}
- const what=x.o.next.what,ends=x.o.next.ends;if(what==='confirm')x.changed=!!drift(x);
+ const what=x.o.next.what,ends=x.o.next.ends,d=drift(x);
+ if(d&&(d.stop||!$('same').checked)){$('drift').classList.add('on');($('same')??$('undo')).focus();return}
+ if(d)x.edited=[...new Set([...x.edited,what])];
  const reply=what==='refuse'||what==='answer'?null:x.replies[x.used];
  x.log.push({time:later(x.log.at(-1).time,3),text});
  if(what==='answer'||ends)x.closed=true;else x.waiting=true;
@@ -435,28 +459,40 @@ const send=x=>{
  if(reply)x.timer=setTimeout(()=>{x.typing=false;x.used++;receive(x,said(reply,text))},1400);
 };
 $('act').onclick=async e=>{
- const a=e.target.closest('[data-a]')?.dataset.a,x=items[cur];if(a===undefined)return;
+ const b=e.target.closest('[data-a]'),a=b?.dataset.a,x=items[cur];if(a===undefined)return;
  if(a==='send')return send(x);
  if(a==='brief')return brief();
  if(a==='0'&&x.o.next.id==='spec'){
   const f=[...$('spec').querySelectorAll('input')],empty=f.find(i=>!i.value.trim());
-  if(empty){$('wrong').textContent='צריך למלא גודל, נייר וקובץ. אם משהו חסר, לבחור ״חסרים פרטים״.';empty.focus();return}
+  if(empty){$('wrong').textContent='צריך למלא את כל הפרטים. אם משהו חסר, לבחור ״חסרים פרטים״.';empty.focus();return}
   x.spec=Object.fromEntries(f.map(i=>[i.dataset.s,i.value.trim()]));
  }
  if(a==='1'&&x.o.next.id==='due'){
   const t=$('newDue').value.trim();if(!t){$('wrong').textContent='צריך לכתוב את המועד החדש.';$('newDue').focus();return}
-  x.page={...x.page,newDue:t};
+  if(t<=PRINT_ORDERS[x.o.number].day){$('wrong').textContent='המועד החדש צריך להיות אחרי המועד המקורי.';$('newDue').focus();return}
+  const day=new Date(t+'T12:00:00');
+  x.page={...x.page,newDue:`${['יום ראשון','יום שני','יום שלישי','יום רביעי','יום חמישי','יום שישי','שבת'][day.getDay()]}, ${day.getDate()}.${day.getMonth()+1}`};
+ }
+ if(a==='0'&&x.o.next.id==='file'&&!x.page.file){
+  const t=$('fileName').value.trim();if(!t){$('wrong').textContent='צריך לכתוב את שם הקובץ שנבדק.';$('fileName').focus();return}
+  x.page={...x.page,fileName:t};
  }
  if(a==='edit'){const t=$('draft');t.focus();t.setSelectionRange(t.value.length,t.value.length);return}
  if(a==='answer')return answer(x);
- if(a==='again')fresh(x);
+ if(a==='again'){
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='כל ההתקדמות בהזמנה תימחק. ללחוץ שוב כדי להתחיל מחדש';return}
+  fresh(x);
+ }
  else if(a==='resume'){
   const {id,set}=x.o.next.resume;if(set===undefined)delete x.answers[id];else x.answers[id]=set;
-  if(id==='file')x.page={...x.page,file:undefined,report:undefined,content:null};
+  if(id==='xfile')x.page={...x.page,content:null};
+  if(id==='file')x.page={...x.page,fileName:undefined,file:undefined,report:undefined,content:null};
   x.waiting=false;work(x);
  }
  else{
-  if(a==='close')x.closed=true;
+  // Passing an open order on is not closing it.
+  if(a==='close'&&x.o.next.type==='wait')x.handed=true;
+  else if(a==='close')x.closed=true;
   // Sales is where this product stops. Anything else stays open until a person has dealt with it.
   else if(a==='hand')x[x.o.mode==='sales'?'closed':'handed']=true;
   else if(a==='confirmed'){x.answers.confirm=0;x.page={...x.page,approvedAt:x.log.at(-1).time}}
@@ -472,6 +508,7 @@ $('openBrief').onclick=brief;
 $('briefAct').onclick=e=>{
  const a=e.target.closest('[data-b]')?.dataset.b,x=items[cur];if(!a)return;
  if(a==='print')return print();
+ if(a==='close'){const by=$('by').value.trim();if(!by){$('by').focus();return}x.approval={name:by,time:later(x.log.at(-1).time,2)}}
  $('brief').close();
  if(a==='close'&&x.o.next.type==='finish'){x.closed=true;work(x);show(x);top()}
 };
@@ -508,7 +545,8 @@ $('pick').onchange=e=>{
 };
 $('page').oninput=e=>{if(e.target.id==='amount')items[cur].edit=e.target.value};
 $('page').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='amount'){e.preventDefault();saveAmount(items[cur])}};
-$('draft').oninput=e=>{const x=items[cur];x.draft=e.target.value;$('drift').textContent=drift(x)};
+$('draft').oninput=e=>{const x=items[cur];x.draft=e.target.value;$('drift').classList.remove('on');warn(x)};
+$('drift').onclick=e=>{if(e.target.id!=='undo')return;const x=items[cur];x.draft=x.o.next.text;$('draft').value=x.draft;warn(x);$('draft').focus()};
 $('list').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;cur=+b.dataset.i;enter();draw();open();
  if(phone.matches){scrollTo(0,0);$('back').focus()}else $('list').querySelector(`[data-i="${cur}"]`).focus({preventScroll:true})};
 $('filters').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;flt=b.dataset.o;
@@ -535,7 +573,7 @@ $('back').onclick=()=>{if(history.state?.order)history.back();else leave()};
 addEventListener('popstate',()=>{if(history.state?.order){document.body.classList.add('open');open()}else if(document.body.classList.contains('open'))leave()});
 // On a phone the next step can sit below the screen. This button leads to it; it never approves anything itself.
 $('next').onclick=()=>{$('reply').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});$('replyT').focus({preventScroll:true})};
-new IntersectionObserver(([e])=>{seen=e.isIntersecting;jump()},{rootMargin:'0px 0px -90px'}).observe($('reply'));
+new IntersectionObserver(([e])=>{seen=e.intersectionRatio>=.5;jump()},{rootMargin:'0px 0px -90px',threshold:[0,.5]}).observe($('reply'));
 $('move').onchange=e=>{const x=items[cur],to=e.target.value;if(!to)return;
  x.moved=to==='back'?null:[to];const draft=x.draft;work(x);x.draft=draft;
  if(flt&&!teams(x).includes(flt))flt='';

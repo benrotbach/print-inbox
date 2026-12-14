@@ -177,7 +177,7 @@ test('דף הלקוח: קובץ, כמות ואישור מעדכנים את או�
  const page={quantity:{value:70,kind:'additional'},file:'file.pdf',since:2};
  o=order({messages,page});assert.equal(o.next.id,'press');assert.equal(row(o,'quantity').value,'להוסיף 70');assert.match(row(o,'file').value,/file\.pdf/);assert.match(o.customer.title,/בית הדפוס בודק/);
  o=order({messages,page,answers:{press:0,file:1}});assert.equal(o.customer.rows.find(r=>r.file).value,'צריך קובץ אחר');
- const answers={press:0,file:0};o=order({messages,page,answers});assert.ok(o.customer.approve);assert.match(o.customer.summary,/70/);assert.notEqual(o.next.type,'finish');
+ const answers={press:0,file:0,capacity:0,price:0};o=order({messages,page,answers});assert.ok(o.customer.approve);assert.match(o.customer.summary,/70/);assert.notEqual(o.next.type,'finish');
  o=order({messages,page,answers:{...answers,confirm:0}});assert.equal(o.next.type,'wait','אישור הסיכום לא מאשר את תוכן הקובץ');assert.ok(o.next.content);assert.ok(o.customer.approve);assert.match(o.customer.content,/עמוד 3/);
  o=order({messages,page:{...page,content:{by:'page',time:'11:20'}},answers:{...answers,confirm:0}});assert.equal(o.next.type,'finish');assert.equal(o.customer.approve,false);
 });
@@ -236,8 +236,10 @@ test('מוצר נוסף לא מגיע להדפסה לפני שהמפרט ידו�
  let o=order({messages});assert.equal(o.next.id,'spec');assert.equal(o.next.team,'מכירות');
  o=order({messages,answers:{spec:1}});assert.match(o.next.text,/הגודל, סוג הנייר/);assert.ok(!o.next.ends);
  o=order({messages,answers:{spec:1},waiting:true});assert.equal(o.next.resume.id,'spec');
- o=order({messages,answers:{spec:0}});assert.equal(o.next.id,'stock');
- o=order({messages,answers:{spec:0,stock:0}});assert.equal(o.next.what,'confirm');
+ // The added file goes through the same checks as any other file, and production answers for the date.
+ const answers={};for(const [id,team] of [['spec','מכירות'],['xfile','גרפיקה'],['xready','הפקה'],['stock','מכירות']]){o=order({messages,answers});assert.deepEqual([o.next.id,o.next.team],[id,team]);answers[id]=0}
+ o=order({messages,answers});assert.equal(o.next.what,'confirm');assert.match(o.next.text,/המוצר הנוסף \(מחברות\)/);
+ o=order({messages,answers:{...answers,confirm:0}});assert.ok(o.next.content,'אישור הסיכום לא מאשר את הקובץ שנוסף');
 });
 test('קובץ עם ממצא: ברירת המחדל היא להחזיר, ואישור חריג נשאר גלוי',()=>{
  const messages=[{text:'הזמנה 4790, תקנו את עמוד 3',raw:{requestKind:e('change','תקנו'),revisionPage:e(3,'עמוד 3'),orderNumber:e('4790','הזמנה 4790')}}];
@@ -272,7 +274,8 @@ test('כרטיס הזמנה: כמות סופית, ופער בין ההזמנה �
 });
 test('כרטיס הזמנה: תוספת נכנסת לסיכום כסך הכול, והפחתה גדולה מההזמנה נעצרת',()=>{
  const ask=(q,kind,word)=>[{text:`הזמנה 4790, ${word} ${q}`,raw:{requestKind:e('change',word),orderNumber:e('4790','הזמנה 4790'),requestedQuantity:e(q,String(q)),quantityKind:e(kind,`${word} ${q}`)}}];
- let o=order({messages:ask(70,'additional','להוסיף'),records,answers:{press:0}});assert.equal(o.job.nums[0].value,'570');assert.match(o.next.text,/570 בסך הכול/);
+ let o=order({messages:ask(70,'additional','להוסיף'),records,answers:{press:0}});assert.equal(o.job.nums[0].value,'570');assert.equal(o.next.id,'capacity');
+ o=order({messages:ask(70,'additional','להוסיף'),records,answers:{press:0,capacity:0,price:0}});assert.match(o.next.text,/570 בסך הכול/);
  o=order({messages:ask(700,'reduction','להוריד'),records,answers:{press:0}});assert.ok(o.job.nums[0].open);assert.equal(o.next.what,'ask');assert.match(o.next.text,/להפחית 700/);
 });
 test('כרטיס הזמנה: הקדמה מקבלת שעה, וקודם שואלים את ההפקה',()=>{
@@ -290,7 +293,7 @@ test('בריף: כל בקשת שינוי בדמו מסתיימת בבריף מל
   const messages=[item,...(item.replies??[])].map((m,i)=>({text:m.text,time:m.time,raw:m.runs[0],receivedAt:m.receivedAt,question:i?'מה מספר ההזמנה?':undefined}));
   const state={answers:{},choices:{},page:{}},run=()=>order({name:item.name,messages,records,spec:{size:'A5',paper:'80 גרם',file:'a.pdf'},...state});
   let o=run();if(o.mode!=='order')continue;
-  for(let i=0;i<12&&o.next.type!=='finish';i++){
+  for(let i=0;i<20&&o.next.type!=='finish';i++){
    assert.equal(o.brief.final,false);assert.match(o.brief.state,/^טיוטה/);assert.equal(o.brief.open.length,o.left);assert.ok(o.brief.open.every(r=>r.who&&r.value));
    if(o.next.type==='choose')state.choices[o.next.id]=0;else if(o.next.type==='check')state.answers[o.next.id]=0;else if(o.next.content)state.page={content:{by:'page',time:'11:20'}};else state.answers.confirm=0;
    o=run();
@@ -304,7 +307,7 @@ test('בריף: כל בקשת שינוי בדמו מסתיימת בבריף מל
 test('בריף: מזהיר על הדפסה שהתחילה, על קובץ שאושר למרות ממצא ועל פער בכמות, ונעלם בסירוב',()=>{
  const messages=[{text:'הזמנה 4790 של 480 חוברות, להוסיף 70 ולהחליף קובץ. שכולם יהיו זהים',time:'10:00',raw:{requestKind:e('change','להוסיף'),orderNumber:e('4790','הזמנה 4790'),previousQuantity:e(480,'480'),requestedQuantity:e(70,'70'),quantityKind:e('additional','להוסיף 70'),fileChange:e('replacement','להחליף קובץ'),uniformity:e('same','שכולם יהיו זהים')}}];
  const base={messages,records,choices:{base:0},page:{file:'x.pdf',version:1,report:[{level:'bad',code:'size',text:'הקובץ קטן'}],content:{by:'staff',time:'10:30'}}};
- const b=order({...base,answers:{press:1,late:0,file:0,confirm:0}}).brief,care=b.care.join(' ');
+ const b=order({...base,answers:{press:1,late:0,capacity:0,price:0,file:0,confirm:0}}).brief,care=b.care.join(' ');
  assert.equal(b.final,true);assert.match(care,/מה כבר הודפס/);assert.match(care,/העותקים יהיו זהים/);assert.match(care,/480.*500/);assert.match(care,/למרות הממצא: הקובץ קטן/);assert.match(care,/הגרסה הקודמת/);
  assert.equal(order({...base,answers:{press:1,late:1}}).brief,null);
 });
@@ -321,5 +324,19 @@ test('מועד אחרון: מופיע בהודעה, ואישור באיחור ח
  o=order({messages,records,answers:{...yes,due:1},page:late});assert.equal(o.next.what,'refuse');assert.match(o.next.text,/15\.12.*מתאים לך/);assert.equal(o.customer.offer,'');assert.equal(o.brief.open[0].who,'הלקוח');
  o=order({messages,records,answers:{...yes,due:1},page:late,waiting:true});assert.equal(o.customer.offer,'יום שלישי, 15.12');assert.equal(o.next.resume.set,2);
  o=order({messages,records,answers:{...yes,due:2},page:late});assert.equal(o.next.type,'finish');assert.equal(due(o).value,'יום שלישי, 15.12');assert.match(due(o).note,/היה יום שני/);
- o=order({messages,records,answers:{...yes,due:1},page:late,waiting:true,closed:true});assert.match(o.next.text,/טיפול של אדם/);assert.equal(o.brief,null);
+ o=order({messages,records,answers:{...yes,due:1},page:late,waiting:true,handed:true});assert.equal(o.next.type,'handed');assert.match(o.title,/מחכה להפקה/);assert.ok(o.left);assert.equal(o.customer.offer,'');
+ o=order({messages,records,answers:{...yes,due:1},page:late,closed:true});assert.match(o.next.text,/הטיפול הסתיים/);assert.equal(o.brief,null);
+});
+test('הגדלת כמות: ההפקה עונה על חומר ומועד, והמכירות על המחיר. הפחתה לא שואלת',()=>{
+ const messages=[{text:'הזמנה 4821, להוריד 40',raw:{requestKind:e('change','להוריד'),orderNumber:e('4821','הזמנה 4821'),requestedQuantity:e(40,'40'),quantityKind:e('reduction','להוריד 40')}}],page={quantity:{value:1500,kind:'total'},since:1};
+ assert.equal(order({messages,records,answers:{press:0}}).next.what,'confirm');
+ let o=order({messages,records,page,answers:{press:0}});assert.deepEqual([o.next.id,o.next.team],['capacity','הפקה']);assert.match(o.next.text,/1,500 כוסות במקום 250.*15\.12/);
+ o=order({messages,records,page,answers:{press:0,capacity:0}});assert.deepEqual([o.next.id,o.next.team],['price','מכירות']);
+ o=order({messages,records,page,answers:{press:0,capacity:0,price:1,confirm:0}});assert.notEqual(o.next.type,'finish');assert.equal(o.brief.final,false);
+ o=order({messages,records,page,answers:{press:0,capacity:1}});assert.ok(o.next.ends);assert.equal(o.job.nums[0].value,'250');
+});
+test('סירוב: מה שלא בוצע לא נשאר מסומן כסגור, לא אצל הצוות ולא אצל הלקוח',()=>{
+ const messages=[first,{text:'הזמנה 4821',raw:{orderNumber:e('4821','הזמנה 4821')}}],o=order({messages,records,choices:{base:1},answers:{press:1,late:1}});
+ assert.ok(row(o,'quantity').off);assert.equal(row(o,'quantity').ok,false);assert.match(row(o,'quantity').value,/ביקשו 200\. לא בוצע, נשאר 250/);assert.ok(!row(o,'confirm'));
+ const c=o.customer.rows.find(r=>r.label==='הכמות');assert.equal(c.state,'off');assert.match(c.value,/^ביקשת 200/);assert.equal(o.job.nums[0].value,'250');assert.ok(o.next.bind);
 });
