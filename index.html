@@ -82,7 +82,7 @@ select option{background:#fff;color:#0e1417}
 #nums .big.open{font-size:clamp(27px,3.4vw,36px);line-height:1.25;letter-spacing:-.01em;color:var(--mag)}
 #nums p,#facts span{font-size:15px;color:var(--soft)}
 #facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 18px;margin:0}
-#facts dt,#facts dd{margin:0;padding:6px 0;border-top:1px solid var(--line)}
+#facts dt,#facts dd{margin:0;padding:6px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 #facts dt:first-child,#facts dt:first-child+dd{border-top:0}
 #facts dt{font-size:15px;color:var(--soft);padding-top:7px}
 #facts dd{font-weight:500}#facts span{display:block;font-weight:400}
@@ -151,6 +151,7 @@ select option{background:#fff;color:#0e1417}
 #drift .read{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;margin:10px 0;cursor:pointer}#drift .read input{width:20px;height:20px;margin:2px 0 0}
 #rows .off i,#page .off i{border:0;border-radius:3px;height:4px;margin-top:11px;background:var(--edge)}
 #list .until{display:block;padding:0;font-weight:400;font-size:14px;color:var(--soft)}#list .until.soon{color:var(--mag);font-weight:500}#list [aria-current=true] .until{color:inherit}
+#byWrong{flex-basis:100%;color:var(--mag);font-weight:500;font-size:15px}#byWrong:empty{display:none}
 #byL{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:15px}#by{font:inherit;color:inherit;flex:1;max-width:300px;min-height:44px;border:1.5px solid var(--edge);border-radius:14px;background:var(--sheet);padding:0 14px}
 .bhead .rev{font-size:14px;font-weight:400;margin-top:6px}
 #drift:not(:empty){margin-top:12px;font-size:15px}
@@ -397,10 +398,12 @@ const open=isNew=>{
  $('raw').textContent=ins.map(m=>JSON.stringify(m.raw,null,2)).join('\n\n');
 };
 // What the floor needs to know about an added product. Filled with an example, because the demo has no sales team.
-const specForm='<div id="spec"><p>הפרטים כאן הם לדוגמה, ואפשר לשנות אותם. הם נכנסים לבריף.</p>'+[['size','גודל','‎14.8 על 21 ס״מ'],['paper','נייר','כריכה 300 גרם, פנים 80 גרם'],['print','הדפסה','לוגו בצבע אחד, 40 דפים, כריכת ספירלה'],['file','קובץ','notebook-logo.pdf']].map(([k,t,v])=>`<label>${t}<input data-s="${k}" maxlength="80" value="${v}"></label>`).join('')+'<span id="wrong" role="alert"></span></div>';
+const specForm='<div id="spec"><p>הפרטים כאן הם לדוגמה, ואפשר לשנות אותם. הם נכנסים לבריף.</p>'+[['size','גודל','‎14.8 על 21 ס״מ'],['paper','נייר','כריכה 300 גרם, פנים 80 גרם'],['print','הדפסה','לוגו בצבע אחד, 40 דפים, כריכת ספירלה'],['file','קובץ','notebook-logo.pdf']].map(([k,t,v])=>`<label>${t}<input data-s="${k}" value="${v}"></label>`).join('')+'<span id="wrong" role="alert"></span></div>';
 const dueForm=x=>{const d=new Date(PRINT_ORDERS[x.o.number].day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);const t=d.toISOString().slice(0,10);
  return `<div id="spec"><p>אם צריך מועד חדש, ההפקה בוחרת אותו כאן.</p><label>מועד<input id="newDue" type="date" min="${t}" value="${t}"></label><span id="wrong" role="alert"></span></div>`};
-const fileForm='<div id="spec"><p>שם הקובץ נכנס לבריף. זה שם לדוגמה.</p><label>קובץ<input id="fileName" maxlength="80" value="file-v2.pdf"></label><span id="wrong" role="alert"></span></div>';
+// Names go into the brief whole. A long one is refused out loud, never cut short.
+const LONG=200;
+const fileForm='<div id="spec"><p>שם הקובץ נכנס לבריף. זה שם לדוגמה.</p><label>קובץ<input id="fileName" value="file-v2.pdf"></label><span id="wrong" role="alert"></span></div>';
 // The brief: the same order on one page, to read before approving and to print for the floor.
 const brief=()=>{
  const x=items[cur],b=x?.o.brief;if(!b)return;
@@ -414,7 +417,7 @@ const brief=()=>{
  `<section><h3>פרטי ההזמנה</h3><dl>${b.job.facts.map(r=>`<dt>${esc(r.label)}</dt><dd>${esc(r.value)}${r.note?`<span>${esc(r.note)}</span>`:''}</dd>`).join('')}</dl></section>`+
  list('מה סוכם עם הלקוח',b.agreed)+list('בדיקות ואישורים',b.signed)+'<p class="bdemo">נתוני ההזמנה הם לדוגמה. הבריף נבנה מהפרטים שנסגרו בשיחה, בלי ניסוח של המודל.</p>';
  const t=(a,s,c)=>`<button type="button" class="${c}" data-b="${a}">${esc(s)}</button>`;
- $('briefAct').innerHTML=(b.final&&!b.done?'<label id="byL">מי מאשר <input id="by" maxlength="60" value="נטע, הפקה (לדוגמה)"></label>'+t('close',x.o.next.label,'go'):'')+t('print','להדפיס או לשמור כ־PDF','alt')+t('back','לסגור','quiet');
+ $('briefAct').innerHTML=(b.final&&!b.done?'<label id="byL">מי מאשר <input id="by" maxlength="60" value="נטע, הפקה (לדוגמה)"></label><span id="byWrong" role="alert"></span>'+t('close',x.o.next.label,'go'):'')+t('print','להדפיס או לשמור כ־PDF','alt')+t('back','לסגור','quiet');
  if(!$('brief').open)$('brief').showModal();
  $('brief').scrollTop=0;$('briefT').focus({preventScroll:true});
 };
@@ -442,7 +445,9 @@ const receive=(x,m)=>{
 const digits=t=>[...new Set((t.replace(/(\d),(?=\d{3})/g,'$1').match(/\d+/g)??[]))];
 const lines=t=>t.split('\n').map(l=>l.trim()).filter(Boolean);
 const drift=x=>{
- const n=x.o.next;if(!n.bind)return null;
+ const n=x.o.next;
+ // A message that only asks commits nothing, until someone rewrites it. Then a person says it still only asks.
+ if(!n.bind)return x.draft==null||lines(x.draft).join('\n')===lines(n.text).join('\n')?null:{loose:true,text:'הנוסח השתנה. ההודעה הזו רק שואלת ומעדכנת, וההזמנה עוד לא נסגרה. אסור שתבטיח ללקוח שינוי, מחיר או מועד שעוד לא נבדקו.',label:'קראתי. ההודעה לא מבטיחה שום דבר שעוד לא נבדק, ועדיין שואלת את מה שחסר.'};
  const now=x.draft??'',was=lines(n.text),a=digits(n.text),b=digits(now),extra=b.filter(d=>!a.includes(d)),gone=digits(n.core).filter(d=>!b.includes(d));
  if(extra.length||gone.length)return {stop:true,text:`אי אפשר לשלוח, כי הנוסח לא תואם להזמנה. ${[extra.length&&`נוסף: ${extra.join(', ')}`,gone.length&&`חסר: ${gone.join(', ')}`].filter(Boolean).join('. ')}. עריכת הטקסט לא משנה את ההזמנה.`};
  // Dropping the reminder under the summary changes nothing that was agreed.
@@ -450,13 +455,13 @@ const drift=x=>{
 };
 const warn=x=>{
  const d=x.o.next.type==='draft'?drift(x):null;
- $('drift').innerHTML=d?`<p>${esc(d.text)}</p>${d.stop?'':'<label class="read"><input type="checkbox" id="same"><span>קראתי. התוכן זהה להזמנה, ורק הניסוח שונה.</span></label>'}<button type="button" class="alt" id="undo">להחזיר את הנוסח המקורי</button>`:'';
+ $('drift').innerHTML=d?`<p>${esc(d.text)}</p>${d.stop?'':`<label class="read"><input type="checkbox" id="same"><span>${esc(d.label??'קראתי. התוכן זהה להזמנה, ורק הניסוח שונה.')}</span></label>`}<button type="button" class="alt" id="undo">להחזיר את הנוסח המקורי</button>`:'';
 };
 const send=x=>{
- const text=$('draft').value.trim();if(!text){$('draft').focus();return}
+ const text=$('draft').value.trim();if(!text){$('drift').innerHTML='<p>התשובה ריקה. צריך לכתוב משהו לפני ששולחים.</p><button type="button" class="alt" id="undo">להחזיר את הנוסח המקורי</button>';$('drift').classList.add('on');$('draft').focus();return}
  const what=x.o.next.what,ends=x.o.next.ends,d=drift(x);
  if(d&&(d.stop||!$('same').checked)){$('drift').classList.add('on');($('same')??$('undo')).focus();return}
- if(d)x.edited=[...new Set([...x.edited,what])];
+ if(d&&!d.loose)x.edited=[...new Set([...x.edited,what])];
  const reply=what==='refuse'||what==='answer'?null:x.replies[x.used];
  x.log.push({time:later(x.log.at(-1).time,3),text});
  if(what==='answer'||ends)x.closed=true;else x.waiting=true;
@@ -471,6 +476,7 @@ $('act').onclick=async e=>{
  if(a==='0'&&x.o.next.id==='spec'){
   const f=[...$('spec').querySelectorAll('input')],empty=f.find(i=>!i.value.trim());
   if(empty){$('wrong').textContent='צריך למלא את כל הפרטים. אם משהו חסר, לבחור ״חסרים פרטים״.';empty.focus();return}
+  const long=f.find(i=>i.value.trim().length>LONG);if(long){$('wrong').textContent=`הפרט ארוך מדי, עד ${LONG} תווים. צריך לקצר אותו, כדי שהבריף יציג אותו בשלמותו.`;long.focus();return}
   x.spec=Object.fromEntries(f.map(i=>[i.dataset.s,i.value.trim()]));
  }
  if(a==='1'&&x.o.next.id==='due'){
@@ -481,6 +487,7 @@ $('act').onclick=async e=>{
  }
  if(a==='0'&&x.o.next.id==='file'&&!x.page.file){
   const t=$('fileName').value.trim();if(!t){$('wrong').textContent='צריך לכתוב את שם הקובץ שנבדק.';$('fileName').focus();return}
+  if(t.length>LONG){$('wrong').textContent=`שם הקובץ ארוך מדי, עד ${LONG} תווים. צריך לקצר אותו, כדי שהבריף יציג אותו בשלמותו.`;$('fileName').focus();return}
   x.page={...x.page,fileName:t};
  }
  if(a==='edit'){const t=$('draft');t.focus();t.setSelectionRange(t.value.length,t.value.length);return}
@@ -516,7 +523,7 @@ $('openBrief').onclick=brief;
 $('briefAct').onclick=e=>{
  const a=e.target.closest('[data-b]')?.dataset.b,x=items[cur];if(!a)return;
  if(a==='print')return print();
- if(a==='close'){const by=$('by').value.trim();if(!by){$('by').focus();return}x.approval={name:by,time:later(x.log.at(-1).time,2)}}
+ if(a==='close'){const by=$('by').value.trim();if(!by){$('byWrong').textContent='צריך לכתוב מי מאשר לפני שמעבירים להדפסה.';$('by').focus();return}x.approval={name:by,time:later(x.log.at(-1).time,2)}}
  $('brief').close();
  if(a==='close'&&x.o.next.type==='finish'){x.closed=true;work(x);show(x);top()}
 };
