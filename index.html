@@ -260,7 +260,7 @@ pre{margin:0;max-height:420px;overflow:auto;background:var(--fill);border-radius
 <script src="engine.js?v=3849f3580a"></script>
 <script src="pdfcheck.js?v=b1c8a05ba0"></script>
 <script src="orders.js?v=5698e19afb"></script>
-<script src="triage.js?v=7d4be67964"></script>
+<script src="triage.js?v=e6eaa7d423"></script>
 <script src="recordings.js?v=21df497e16"></script>
 <script>
 {
@@ -324,7 +324,7 @@ const client=x=>{
  for(const r of $('rows').querySelectorAll('[aria-pressed=true]'))r.setAttribute('aria-pressed','false');
  const b=(a,t,k='go')=>`<button type="button" class="${k}" data-p="${a}">${t}</button>`;
  $('page').innerHTML=`<div class="top2"><p>${esc(x.name)}, הזמנה ${esc(x.o.number)}</p><h4 tabindex="-1">${esc(c.title)}</h4></div><ul>`+c.rows.map(r=>{
-  const form=r.edit&&x.edit!==null,act=form?`<label>${r.edit.label} <input id="amount" type="number" inputmode="numeric" min="1" max="10000000" value="${esc(x.edit)}"></label>${b('save','לשלוח')}${b('cancel','ביטול','alt')}<span id="wrong" role="alert"></span>`:
+  const form=r.edit&&x.edit!==null,act=form?`${r.edit.base&&r.edit.kind==='total'?`<span>היום בהזמנה: ${r.edit.base.toLocaleString('en-US')} ${esc(r.edit.unit)}</span>`:''}<label>${r.edit.label} <input id="amount" type="number" inputmode="numeric" min="1" max="10000000" value="${esc(x.edit)}"></label>${b('save','לשלוח')}${b('cancel','ביטול','alt')}<span id="wrong" role="alert"></span>`:
    r.edit?b('edit',r.state==='you'?'לכתוב את הכמות הנכונה':'לשנות כמות',r.state==='you'?'go':'alt'):r.file?x.checking?'<span role="status">בודקים את הקובץ…</span>':b('file',r.state==='us'?'להחליף קובץ':'לבחור קובץ PDF',r.state==='us'?'alt':'go')+(ordered(x)&&r.state!=='us'?b('sample',x.tries?'קובץ לדוגמה מתוקן':'קובץ לדוגמה','alt'):'')+(x.fileError?`<span id="wrong" role="alert">${esc(x.fileError)}</span>`:''):'';
   const want=r.label==='הקובץ'&&ordered(x)?`<span>בהזמנה: ${esc(ordered(x).text)}</span>`:'';
   return `<li class="${r.state}"${r.label==='הקובץ'?' id="fileRow"':''}><i></i><div><span>${esc(r.label)}</span><strong>${esc(r.value)}</strong>${want}${found(r)}${r.note?`<span>${esc(r.note)}</span>`:''}${act?`<div class="act">${act}</div>`:''}</div></li>`}).join('')+
@@ -350,6 +350,9 @@ const saveAmount=x=>{
  const n=Number($('amount').value),e=x.o.customer.rows.find(r=>r.edit).edit,bad=!Number.isSafeInteger(n)||n<1?'צריך מספר שלם, 1 או יותר.':n>1e7?'הכמות גדולה מדי. כדאי לבדוק אם נוספו אפסים.':n===e.current?'זו כבר הכמות בהזמנה.':'';
  if(bad){$('wrong').textContent=bad;$('amount').focus();return}
  const from=e.current??(e.kind==='total'?e.base:null);
+ // Someone who asked for more and types a smaller total most likely typed the addition alone.
+ const back=e.kind==='total'&&e.base&&(e.asked==='additional'&&n<=e.base||e.asked==='reduction'&&n>=e.base);
+ if(back&&x.sure!==n){x.sure=n;$('wrong').textContent=`ביקשת ${e.asked==='additional'?'להוסיף':'להפחית'}, אבל ${n.toLocaleString('en-US')} ${e.asked==='additional'?'לא יותר':'לא פחות'} מ־${e.base.toLocaleString('en-US')} שבהזמנה. כאן כותבים את הכמות בסך הכול${e.asked==='additional'?`, למשל ${(e.base+n).toLocaleString('en-US')}`:''}. אם ${n.toLocaleString('en-US')} נכון, אפשר ללחוץ שוב על ״לשלוח״.`;return}
  if(from&&(n>=from*10||n*10<=from)&&x.sure!==n){x.sure=n;$('wrong').textContent=`${n.toLocaleString('en-US')} במקום ${from.toLocaleString('en-US')}? אם זה נכון, אפשר ללחוץ שוב על ״לשלוח״.`;return}
  // A new amount cancels an earlier approval and goes back to production.
  x.page={...x.page,approved:false,newDue:'',quantity:{value:n,kind:e.kind},since:x.log.filter(m=>m.in).length};

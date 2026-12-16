@@ -108,7 +108,9 @@ function triage({text,raw,receivedAt=null,timeZone='Asia/Jerusalem'}){
 }
 
 const and=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' ו'+a.at(-1);
-function changeCard(f,v,q,op,calc){
+// The noun the customer used with the number ("30 כוסות", "50 עותקים"), else the order's own unit.
+const nounOf=f=>{const m=/\d[\d,]*\s+([\u05d0-\u05ea\u05f3"]{2,})/.exec(f.requestedQuantity?.evidence??'');return m&&!['עוד','יותר','פחות','בסך'].includes(m[1])?m[1]:null};
+function changeCard(f,v,q,op,calc,unit=null){
  const kinds=[],owners=[],missing=f.orderNumber?[]:['מספר ההזמנה'],got=[],ask=f.orderNumber?[]:['מה מספר ההזמנה?'],check=[];
  const part=(kind,owner)=>{kinds.push(kind);if(!owners.includes(owner))owners.push(owner);};
  if(q!==null||op){
@@ -116,7 +118,7 @@ function changeCard(f,v,q,op,calc){
   const after=calc.find(c=>c.label==='אחרי השינוי')?.value;
   if(q===null){got.push('לשנות את הכמות');ask.push('מה הכמות המבוקשת?');missing.push('הכמות המבוקשת');}
   else if(!op){got.push(`לשנות את הכמות (${num.format(q)})`);ask.push(`האם ${num.format(q)} הם תוספת, הפחתה או הכמות הכוללת?`);missing.push('תוספת, הפחתה או סך הכול');}
-  else got.push((op==='reduction'?`להפחית ${num.format(q)}`:op==='additional'?`להוסיף ${num.format(q)}`:`לעדכן את הכמות ל־${num.format(q)}`)+(op==='total'?'':' יחידות')+(v('product')?` (${v('product')})`:'')+(after?`, כך שיהיו ${after} בסך הכול`:''));
+  else got.push((op==='reduction'?`להפחית ${num.format(q)}`:op==='additional'?`להוסיף ${num.format(q)}`:`לעדכן את הכמות ל־${num.format(q)}`)+(op==='total'?'':` ${unit??nounOf(f)??'יחידות'}`)+(after?`, כך שיהיו ${after} בסך הכול`:''));
  }
  if(['replacement','unclear'].includes(v('fileChange'))||f.revisionPage||f.revisionDetail){
   part('שינוי קובץ','גרפיקה');got.push(f.revisionPage?`לתקן את עמוד ${v('revisionPage')}`:'לעדכן את הקובץ');
@@ -184,6 +186,7 @@ function order({name='',messages,answers={},choices={},page={},waiting=false,clo
  const undecided=clash.filter(c=>choices[c.id]===undefined);
  for(const c of clash)if(choices[c.id]!==undefined)for(const [k,value] of Object.entries(c.options[choices[c.id]].set))f[k]={...f[k],value,updated:false};
  // A number typed into a field needs no reading, so it wins over anything said in the chat.
+ const asked=merged.fields.quantityKind?.value??null;
  if(page.quantity&&f.requestedQuantity){f.requestedQuantity={...f.requestedQuantity,value:page.quantity.value,updated:false};f.quantityKind={...f.quantityKind,value:page.quantity.kind}}
  if(f.confirmsSummary&&f.confirmsSummary.message<(page.since??0))f.confirmsSummary=null;
  const v=k=>f[k]?.value??null,kind=kindOf(f),hi=name?`היי ${name}, `:'היי, ';
@@ -225,7 +228,7 @@ function order({name='',messages,answers={},choices={},page={},waiting=false,clo
   const tooMany=!!record&&op==='reduction'&&q!==null&&q>=prev;
   const after=prev!==null&&q!==null?(op==='additional'?prev+q:op==='reduction'&&prev>q?prev-q:op==='total'?q:null):null;
   if(after!==null&&op!=='total')calc.push({label:'אחרי השינוי',value:num.format(after)});
-  card=changeCard(f,v,q,op,calc);ask=card.ask;
+  card=changeCard(f,v,q,op,calc,record?.unit);ask=card.ask;
   if(tooMany)ask.push(`ביקשת להפחית ${num.format(q)}, ובהזמנה יש ${num.format(prev)}. כמה צריך בסך הכול?`);
   // With the original hour at hand, "two hours earlier" becomes an actual hour.
   const shift=v('deliveryTimeShift');
@@ -368,6 +371,7 @@ function order({name='',messages,answers={},choices={},page={},waiting=false,clo
   const open=rows.filter(r=>!r.ok&&!r.off).map(r=>({label:r.label,value:r.value,who:r.clash?'אדם מבית הדפוס':r.id==='due'&&answers.due===1?'הלקוח':checks.find(c=>c.id===r.id)?.team??'הלקוח'}));
   const care=[];
   for(const r of rows)if(r.off&&['quantity','extra','delivery'].includes(r.id))care.push(`${r.label}: ${r.value}.`);
+  if(page.quantity&&record&&asked&&(asked==='additional'?page.quantity.value<=record.quantity:asked==='reduction'?page.quantity.value>=record.quantity:false))care.push(`הלקוח ביקש ${asked==='additional'?'להוסיף':'להפחית'}, ובדף ההזמנה כתב ${num.format(page.quantity.value)} בסך הכול, ${asked==='additional'?'לא יותר':'לא פחות'} מ־${num.format(record.quantity)} שבהזמנה.`);
   if(person)care.push(`ההזמנה מחכה לטיפול של ${to}.`);
   if(edited.length)care.push(`הנוסח של ${and(edited.map(w=>w==='confirm'?'הסיכום':'ההודעה ללקוח'))} נערך ביד, ואדם סימן שהתוכן זהה להזמנה.`);
   if(missed)care.push(`האישור הגיע ב־${given}, אחרי המועד האחרון (${cutoff.text}). ${answers.due===0?'ההפקה אישרה שעדיין עומדים במועד.':answers.due===2?`המועד החדש: ${newDue}.`:'המועד עוד לא מאושר.'}`);
@@ -389,8 +393,8 @@ function order({name='',messages,answers={},choices={},page={},waiting=false,clo
   if(amountRow){
    const prev=v('previousQuantity'),op=v('quantityKind'),q=v('requestedQuantity'),total=prev!==null||!['additional','reduction'].includes(op);
    const total0=prev!==null&&q!==null?(op==='additional'?prev+q:op==='reduction'?prev-q:q):q;
-   list.push({label:'הכמות',state:amountRow.off?'off':amountRow.ok?'ok':'you',value:amountRow.off?amountRow.value.replace('ביקשו','ביקשת'):amountRow.ok?amountRow.value:amountRow.clash==='base'?`בהזמנה רשום ${num.format(record.quantity)}, וכתבת ${num.format(said.value)}`:amountRow.clash?'כתבת שתי כמויות שונות':'צריך מספר מדויק',
-    edit:open&&!amountRow.off?{kind:total?'total':op,label:total?'כמות חדשה':op==='additional'?'כמה להוסיף':'כמה להפחית',current:amountRow.ok?(total?total0:q):null,base:record?.quantity??null}:null});
+   list.push({label:'הכמות',state:amountRow.off?'off':amountRow.ok?'ok':'you',value:amountRow.off?amountRow.value.replace('ביקשו','ביקשת'):amountRow.ok?amountRow.value:amountRow.clash==='base'?`בהזמנה רשום ${num.format(record.quantity)}, וכתבת ${num.format(said.value)}`:amountRow.clash?`כתבת שתי כמויות שונות: ${clash.find(c=>c.id===amountRow.clash)?.options.slice(0,2).map(o=>o.label).join(' או ')??''}`:'צריך מספר מדויק',
+    edit:open&&!amountRow.off?{kind:total?'total':op,label:total?'כמה צריך בסך הכול':op==='additional'?'כמה להוסיף':'כמה להפחית',current:amountRow.ok?(total?total0:q):null,base:record?.quantity??null,unit:record?.unit??'',asked}:null});
   }
   for(const r of rows.filter(r=>['fix','extra','delivery','what'].includes(r.id)))list.push({label:r.id==='fix'?'התיקון שביקשת':r.label,state:r.off?'off':r.ok?'ok':'you',value:r.ok||r.off?r.value:'חסרים פרטים, אפשר לכתוב לנו בשיחה'});
   if(checks.some(c=>c.id==='file'))list.push(answers.file===0?{label:'הקובץ',state:'ok',value:faults.length?'הגרפיקה אישרה את הקובץ למרות הממצא':'נבדק ומוכן להדפסה',note:page.file,...(faults.length?{report}:{})}:
@@ -404,10 +408,11 @@ function order({name='',messages,answers={},choices={},page={},waiting=false,clo
  if(read)list.push({label:'תוכן הקובץ',state:'ok',value:'אישרת שקראת ובדקת'});
   if(missed)list.push({label:'המועד',state:answers.due===1?'you':answers.due===undefined?'us':'ok',value:answers.due===1?`הוצע מועד חדש: ${newDue}`:answers.due===2?newDue:answers.due===0?record.due:'האישור הגיע אחרי המועד האחרון, ובית הדפוס בודק אם עדיין אפשר לעמוד במועד'});
   const mine=list.filter(r=>r.state==='you').length,offer=answers.due===1&&waiting&&!closed&&!person;
-  customer={rows:list,approve:before&&!yes&&!closed&&!person,summed,summary:before?and(card.got):'',offer:offer?newDue:'',
+  const asking=summed||waiting&&before;
+  customer={rows:list,approve:before&&asking&&!yes&&!closed&&!person,summed,summary:before?and(card.got):'',offer:offer?newDue:'',
    content:proof&&!read?`קראתי ובדקתי ${fixed&&f.revisionPage?files.replace(`עמוד ${v('revisionPage')}`,fixed.value):files}. אפשר להדפיס.`:'',
    until:cutoff&&!yes&&open0?passed?`המועד האחרון (${cutoff.text}) כבר עבר. אחרי האישור נבדוק מחדש את מועד ההזמנה.`:`כדי לעמוד במועד, צריך ממך הכול עד ${cutoff.text}.`:'',
-   title:closed?next.text.slice(0,-1):person?'בית הדפוס יחזור אליך':offer?'צריך לאשר מועד חדש':yes?missed&&!checks.at(-1).options[answers.due]?.ok?'אישרת. בית הדפוס בודק את המועד':'אישרת. בית הדפוס ממשיך מכאן':summed?'נשאר לאשר את הקובץ':before?'הכול מוכן, נשאר לאשר':no?ends?'אי אפשר לבצע את השינוי':'בית הדפוס יחזור אליך':mine===1?'דבר אחד מחכה לך':mine===2?'שני דברים מחכים לך':mine?`${mine} דברים מחכים לך`:'בית הדפוס בודק, אין צורך לעשות כלום'};
+   title:closed?next.text.slice(0,-1):person?'בית הדפוס יחזור אליך':offer?'צריך לאשר מועד חדש':yes?missed&&!checks.at(-1).options[answers.due]?.ok?'אישרת. בית הדפוס בודק את המועד':'אישרת. בית הדפוס ממשיך מכאן':summed?'נשאר לאשר את הקובץ':before&&asking?'הכול מוכן, נשאר לאשר':before?'בית הדפוס בודק, אין צורך לעשות כלום':no?ends?'אי אפשר לבצע את השינוי':'בית הדפוס יחזור אליך':mine===1?'דבר אחד מחכה לך':mine===2?'שני דברים מחכים לך':mine?`${mine} דברים מחכים לך`:'בית הדפוס בודק, אין צורך לעשות כלום'};
  }
 
  // The job card: how many to print in the end, and the facts the floor works by. Only for orders the shop's system knows.

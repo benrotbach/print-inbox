@@ -177,9 +177,22 @@ test('דף הלקוח: קובץ, כמות ואישור מעדכנים את או�
  const page={quantity:{value:70,kind:'additional'},file:'file.pdf',since:2};
  o=order({messages,page});assert.equal(o.next.id,'press');assert.equal(row(o,'quantity').value,'להוסיף 70');assert.match(row(o,'file').value,/file\.pdf/);assert.match(o.customer.title,/בית הדפוס בודק/);
  o=order({messages,page,answers:{press:0,file:1}});assert.equal(o.customer.rows.find(r=>r.file).value,'צריך קובץ אחר');
- const answers={press:0,file:0,capacity:0,price:0};o=order({messages,page,answers});assert.ok(o.customer.approve);assert.match(o.customer.summary,/70/);assert.notEqual(o.next.type,'finish');
+ const answers={press:0,file:0,capacity:0,price:0};o=order({messages,page,answers});assert.equal(o.customer.approve,false,'לפני שבית הדפוס שלח סיכום, אין מה לאשר');assert.match(o.customer.title,/בית הדפוס בודק/);
+ o=order({messages,page,answers,waiting:true});assert.ok(o.customer.approve);assert.match(o.customer.summary,/70/);assert.notEqual(o.next.type,'finish');
  o=order({messages,page,answers:{...answers,confirm:0}});assert.equal(o.next.type,'wait','אישור הסיכום לא מאשר את תוכן הקובץ');assert.ok(o.next.content);assert.ok(o.customer.approve);assert.match(o.customer.content,/עמוד 3/);
  o=order({messages,page:{...page,content:{by:'page',time:'11:20'}},answers:{...answers,confirm:0}});assert.equal(o.next.type,'finish');assert.equal(o.customer.approve,false);
+});
+test('כמות: ההודעות כותבות במילים של הלקוח, ודף הלקוח מראה מה יש בהזמנה ומה נכתב',()=>{
+ const noam=[{text:'תוסיפו עוד 50 עותקים',raw:{requestKind:e('change','תוסיפו'),product:e('חוברת','החוברת'),requestedQuantity:e(50,'עוד 50 עותקים'),quantityKind:e('additional','תוסיפו עוד 50 עותקים')}}];
+ assert.match(order({messages:noam}).next.text,/להוסיף 50 עותקים/);assert.doesNotMatch(order({messages:noam}).next.text,/יחידות|\(חוברת\)/);
+ const yuval=[{text:'הזמנה 4821, תורידו 40',raw:{requestKind:e('change','תורידו'),orderNumber:e('4821','הזמנה 4821'),requestedQuantity:e(40,'תורידו 40'),quantityKind:e('reduction','תורידו 40')}}];
+ assert.match(order({messages:yuval,records,answers:{press:0}}).next.text,/להפחית 40 כוסות/);
+ noam.push({text:'הזמנה 4790. ותוסיפו עוד 20 עותקים',raw:{orderNumber:e('4790','הזמנה 4790'),requestedQuantity:e(20,'עוד 20 עותקים'),quantityKind:e('additional','תוסיפו עוד 20')}});
+ let c=order({messages:noam,records}).customer.rows.find(r=>r.label==='הכמות');assert.match(c.value,/50.*20/);
+ c=order({messages:noam,records,choices:{quantity:0}}).customer.rows.find(r=>r.label==='הכמות');
+ assert.deepEqual([c.edit.kind,c.edit.label,c.edit.base,c.edit.unit,c.edit.asked],['total','כמה צריך בסך הכול',500,'חוברות','additional']);
+ const o=order({messages:noam,records,page:{quantity:{value:70,kind:'total'},since:2},answers:{press:0,file:0,confirm:0},waiting:true});
+ assert.match(o.brief.care.join(' '),/ביקש להוסיף.*70 בסך הכול.*500/);
 });
 test('דף הלקוח: כמות חדשה מבטלת אישור שניתן קודם בשיחה',()=>{
  const messages=[first,{text:'הזמנה 4821',raw:{orderNumber:e('4821','הזמנה 4821')}},{question:'לסיכום, 200 כוסות. זה נכון?',text:'כן',raw:{confirmsSummary:e(true,'כן')}}],answers={press:0};
@@ -222,7 +235,7 @@ test('ממצא בקובץ מגיע ללקוח, לגרפיקה ולטיוטה, ו
  let o=order({messages,page,answers:{press:0}});
  assert.equal(o.customer.title,'דבר אחד מחכה לך');assert.equal(o.next.id,'file');assert.match(o.next.text,/נמצאה בעיה/);assert.equal(row(o,'file').ok,false);
  o=order({messages,page,answers:{press:0,file:1}});assert.equal(o.next.type,'draft');assert.match(o.next.text,/A4, וההזמנה היא A5/);
- o=order({messages,page,answers:{press:0,file:0}});assert.ok(o.customer.approve);
+ o=order({messages,page,answers:{press:0,file:0}});assert.equal(o.customer.approve,false);assert.ok(order({messages,page,answers:{press:0,file:0},waiting:true}).customer.approve);
  o=order({messages,page:{file:'file.pdf',report:[{level:'ok',text:'הגודל מתאים'}]},answers:{press:0}});assert.equal(row(o,'file').ok,false);assert.equal(o.customer.approve,false);
 });
 test('ההדפסה התחילה: ההפקה מחליטה, ולכל תשובה יש המשך',()=>{
