@@ -298,7 +298,7 @@ const status=x=>x.closed?(x.o.mode==='sales'?'הועברה':'סגור'):x.handed
 const draw=()=>{
  const left=items.filter(x=>!x.closed&&x.o.mode!=='sales').length,owners=['',...new Set(items.flatMap(teams))];
  $('sum').textContent=!left?'אין הזמנות שמחכות':left===1?'הזמנה אחת מחכה לסגירה':`${left} פניות על הזמנות פתוחות`;
- $('filters').innerHTML=owners.map(o=>`<button type="button" data-o="${esc(o)}" aria-pressed="${o===flt}">${o?esc(o):'הכול'} ${items.filter(x=>!o||teams(x).includes(o)).length}</button>`).join('');
+ $('filters').innerHTML=owners.map(o=>`<button type="button" data-o="${esc(o)}" aria-pressed="${o===flt}">${o?esc(o):'הכול'} ${items.filter(x=>!x.closed&&(!o||teams(x).includes(o))).length}</button>`).join('');
  let sales=null;
  $('list').innerHTML=items.map((x,i)=>{
   if(flt&&!teams(x).includes(flt))return '';
@@ -408,7 +408,7 @@ const fileForm='<div id="spec"><p>שם הקובץ נכנס לבריף. זה שם
 const brief=()=>{
  const x=items[cur],b=x?.o.brief;if(!b)return;
  // A printed page cannot update itself, so every change gets a new number and time.
- const sig=JSON.stringify(b);if(sig!==x.sig){x.sig=sig;x.rev++;x.seen=x.log.at(-1).time}
+ const sig=JSON.stringify(b);if(sig!==x.sig){x.sig=sig;x.rev++;const t=x.log.at(-1).time,a=x.approval?.time;x.seen=a&&a>t?a:t}
  const list=(t,rows,c='')=>rows.length?`<section class="${c}"><h3>${t}</h3><dl>${rows.map(r=>`<dt>${esc(r.label)}</dt><dd>${esc(r.value)}${r.who?`<span>מטפלים: ${esc(r.who)}</span>`:r.source?`<span>מקור: ${esc(r.source)}</span>`:''}</dd>`).join('')}</dl></section>`:'';
  $('briefIn').innerHTML=`<div class="bhead" data-final="${b.final}"><p>הזמנה ${esc(b.number)}, ${esc(b.name)}</p><h2 id="briefT" tabindex="-1">${esc(b.title)}</h2><p>${esc(b.state)}</p><p class="rev">גרסת בריף ${x.rev}, נכון ל־13.12.2026 בשעה ${esc(x.seen)}</p></div>
  <div class="bnums${b.job.nums.length>1?' several':''}">${b.job.nums.map(q=>`<div>${q.open?`<div class="big open">${esc(q.open)}</div>`:`<div class="big">${esc(q.value)}<small>${esc(q.unit)}</small></div>`}<p>${esc(q.how)}</p></div>`).join('')}</div>`+
